@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block body_class %}dashboard-body{% endblock %}
+
+{% block layout %}
+<div class="dashboard-wrapper">
+    <!-- Reusable Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- Main Dashboard Viewport -->
+    <div class="dashboard-main">
+        <!-- Reusable Top Navigation Bar -->
+        {% include 'includes/topbar.html' %}
+
+        <!-- Content Body -->
+        <main class="dashboard-content">
+            <!-- Messages / Alerts -->
+            {% if messages %}
+                <div class="mb-4">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                            {% if message.tags == 'error' or message.tags == 'danger' %}
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            {% elif message.tags == 'success' %}
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                            {% else %}
+                                <i class="bi bi-info-circle-fill me-2"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <!-- Dynamic Dashboard Content Block -->
+            {% block dashboard_content %}
+            {% endblock %}
+        </main>
+
+        <!-- Dashboard Footer -->
+        <footer class="py-3 px-4 bg-white border-top text-muted small d-flex justify-content-between align-items-center">
+            <span>&copy; {% now "Y" %} Lifecare Hospital Management System</span>
+            <span class="text-teal fw-semibold"><i class="bi bi-shield-check me-1"></i> Role-Based Secured</span>
+        </footer>
+    </div>
+</div>
+{% endblock %}

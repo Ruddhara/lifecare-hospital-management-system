@@ -1,0 +1,256 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Patient Management Directory - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Patient Directory & Medical Records{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">
+                Hospital Patient Directory
+            </h4>
+            <p class="text-muted small mb-0">
+                Inspect medical records, update contact details, and oversee patient accounts.
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'patient_create' %}" class="btn btn-teal btn-sm px-3 shadow-sm text-white" style="background-color: var(--hms-teal);">
+                <i class="bi bi-person-plus-fill me-1"></i> Register New Patient
+            </a>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Search Query -->
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by patient name, ID, phone...">
+                </div>
+            </div>
+
+            <!-- Gender Filter -->
+            <div class="col-md-2">
+                <select name="gender" class="form-select form-select-sm">
+                    <option value="">All Genders</option>
+                    {% for g in gender_choices %}
+                        <option value="{{ g.0 }}" {% if selected_gender == g.0 %}selected{% endif %}>{{ g.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Blood Group Filter -->
+            <div class="col-md-2">
+                <select name="blood_group" class="form-select form-select-sm">
+                    <option value="">All Blood Groups</option>
+                    {% for bg in blood_group_choices %}
+                        <option value="{{ bg.0 }}" {% if selected_blood_group == bg.0 %}selected{% endif %}>{{ bg.1 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Status Filter -->
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Deactivated Only</option>
+                </select>
+            </div>
+
+            <!-- Filter Buttons -->
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy btn-sm w-100 text-white" style="background-color: var(--hms-navy);">
+                    Filter
+                </button>
+                {% if query or selected_gender or selected_blood_group or selected_status %}
+                    <a href="{% url 'patient_list' %}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Patients Table Card -->
+    <div class="hms-table-card mb-4">
+        <div class="hms-table-header">
+            <div>
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-person-lines-fill me-2 text-teal"></i> Patient Records ({{ total_count }})
+                </h6>
+                <small class="text-muted">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Patient ID</th>
+                        <th>Age / Gender</th>
+                        <th>Blood Group</th>
+                        <th>Contact Phone</th>
+                        <th>Status</th>
+                        <th>Registered</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                        <tr>
+                            <!-- Patient Info -->
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if patient.profile_image %}
+                                        <img src="{{ patient.profile_image.url }}" alt="{{ patient.user.username }}" class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="sidebar-profile-avatar me-2" style="width: 40px; height: 40px; font-size: 1rem; background-color: #0d6efd;">
+                                            {{ patient.user.first_name|default:patient.user.username|slice:":1"|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <div class="fw-bold text-dark">
+                                            {{ patient.user.get_full_name|default:patient.user.username }}
+                                        </div>
+                                        <small class="text-muted">{{ patient.user.email|default:"No email" }}</small>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Patient ID -->
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ patient.patient_id }}</span>
+                            </td>
+
+                            <!-- Age / Gender -->
+                            <td>
+                                <div>{{ patient.gender }}</div>
+                                <small class="text-muted">{{ patient.age|default:"—" }} yrs</small>
+                            </td>
+
+                            <!-- Blood Group -->
+                            <td>
+                                <span class="badge bg-danger-subtle text-danger fw-bold">{{ patient.blood_group }}</span>
+                            </td>
+
+                            <!-- Phone -->
+                            <td>
+                                <div>{{ patient.phone_number }}</div>
+                                <small class="text-muted">Emg: {{ patient.emergency_contact }}</small>
+                            </td>
+
+                            <!-- Account Status Toggle -->
+                            <td>
+                                <form method="post" action="{% url 'patient_toggle_status' patient.pk %}" class="d-inline">
+                                    {% csrf_token %}
+                                    {% if patient.user.is_active %}
+                                        <button type="submit" class="btn btn-sm badge-status-approved border-0" title="Click to deactivate account">
+                                            <i class="bi bi-check-circle-fill me-1"></i> Active
+                                        </button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-sm badge-status-cancelled border-0" title="Click to activate account">
+                                            <i class="bi bi-dash-circle-fill me-1"></i> Deactivated
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+
+                            <!-- Registration Date -->
+                            <td class="text-muted small">
+                                {{ patient.registration_date|date:"M d, Y" }}
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-light border text-primary" title="View Full Medical Record">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-light border text-secondary" title="Edit Patient Details">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'patient_delete' patient.pk %}" class="btn btn-light border text-danger" title="Deactivate or Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-person-x fs-1 d-block mb-2 text-teal"></i>
+                                <h5>No patients found</h5>
+                                <p class="small mb-3">
+                                    {% if query or selected_gender or selected_blood_group or selected_status %}
+                                        No patient records match the selected filter parameters.
+                                    {% else %}
+                                        No patients have registered in the system yet.
+                                    {% endif %}
+                                </p>
+                                <a href="{% url 'patient_create' %}" class="btn btn-teal btn-sm px-3 text-white" style="background-color: var(--hms-teal);">
+                                    <i class="bi bi-person-plus me-1"></i> Register a Patient
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        {% if page_obj.has_other_pages %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center bg-white">
+                <small class="text-muted">
+                    Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ total_count }} patients
+                </small>
+                <nav aria-label="Patients pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_gender %}&gender={{ selected_gender }}{% endif %}{% if selected_blood_group %}&blood_group={{ selected_blood_group }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">
+                                    Previous
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_gender %}&gender={{ selected_gender }}{% endif %}{% if selected_blood_group %}&blood_group={{ selected_blood_group }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_gender %}&gender={{ selected_gender }}{% endif %}{% if selected_blood_group %}&blood_group={{ selected_blood_group }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">
+                                    Next
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

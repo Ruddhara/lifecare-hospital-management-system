@@ -1,0 +1,77 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Deactivate or Delete Doctor - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Doctor Record Management{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-4">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white text-center">
+            <div class="mb-3">
+                {% if has_history %}
+                    <span class="rounded-circle bg-warning-subtle text-warning d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </span>
+                {% else %}
+                    <span class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                        <i class="bi bi-trash"></i>
+                    </span>
+                {% endif %}
+            </div>
+
+            <h4 class="fw-bold text-navy mb-2">
+                {% if has_history %}
+                    Safe Deactivation Recommended
+                {% else %}
+                    Confirm Doctor Removal
+                {% endif %}
+            </h4>
+
+            <p class="text-muted mb-4">
+                You are managing the record of <strong>Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</strong> ({{ doctor.doctor_id }}).
+            </p>
+
+            {% if has_history %}
+                <div class="alert alert-warning text-start border-0 rounded-3 mb-4 small">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>Clinical History Protected:</strong> This doctor has <strong>{{ appointments_count }}</strong> appointment(s) and <strong>{{ prescriptions_count }}</strong> prescription(s) linked in the database.
+                    Permanent deletion is prevented to protect patient medical histories and audit compliance. Deactivating will remove Dr. {{ doctor.user.last_name }} from the booking directory and lock their login access safely.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'doctor_detail' doctor.pk %}" class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-warning px-4 shadow-sm text-dark fw-semibold">
+                            <i class="bi bi-pause-circle me-1"></i> Safely Deactivate Doctor
+                        </button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="text-danger small mb-4">
+                    This doctor has no historical consultations or prescriptions recorded. You may choose to deactivate or permanently delete this profile.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'doctor_detail' doctor.pk %}" class="btn btn-outline-secondary px-3">
+                            Cancel
+                        </a>
+                        <button type="submit" name="action" value="deactivate" class="btn btn-warning px-3 text-dark fw-semibold">
+                            <i class="bi bi-pause-circle me-1"></i> Deactivate
+                        </button>
+                        <button type="submit" name="action" value="delete" class="btn btn-danger px-3 shadow-sm">
+                            <i class="bi bi-trash me-1"></i> Delete Permanently
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

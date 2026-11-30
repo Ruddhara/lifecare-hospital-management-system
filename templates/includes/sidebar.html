@@ -1,0 +1,184 @@
+<!-- Sidebar Navigation Component -->
+<aside class="sidebar" id="dashboardSidebar">
+    <!-- Brand / Logo -->
+    <div class="sidebar-brand">
+        <a href="{% url 'dashboard' %}">
+            <i class="bi bi-hospital fs-4 text-teal me-2"></i>
+            <span>Lifecare <span class="fw-light">Hospital</span></span>
+        </a>
+    </div>
+
+    <!-- User Profile Badge in Sidebar -->
+    <div class="sidebar-profile d-flex align-items-center">
+        <div class="sidebar-profile-avatar">
+            {{ user.first_name|default:user.username|slice:":1"|upper }}
+        </div>
+        <div class="overflow-hidden">
+            <div class="text-white fw-semibold text-truncate small" title="{{ user.get_full_name|default:user.username }}">
+                {{ user.get_full_name|default:user.username }}
+            </div>
+            <div>
+                <span class="badge {% if user.role == 'ADMIN' %}badge-role-admin{% elif user.role == 'DOCTOR' %}badge-role-doctor{% else %}badge-role-patient{% endif %} py-1 px-2" style="font-size: 0.65rem;">
+                    {{ user.role }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Menu Items -->
+    <div class="sidebar-nav-heading">Main Navigation</div>
+    <ul class="sidebar-nav">
+        {% if user.role == 'ADMIN' %}
+            <!-- ADMIN NAVIGATION -->
+            <li class="nav-item">
+                <a href="{% url 'admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'doctor_list' %}" class="nav-link {% if 'doctors' in request.path %}active{% endif %}">
+                    <i class="bi bi-heart-pulse"></i>
+                    <span>Doctors</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'patient_list' %}" class="nav-link {% if 'patients' in request.path %}active{% endif %}">
+                    <i class="bi bi-person-lines-fill"></i>
+                    <span>Patients</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'admin_appointment_list' %}" class="nav-link {% if 'appointments' in request.path %}active{% endif %}">
+                    <i class="bi bi-calendar-check"></i>
+                    <span>Appointments</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'admin_prescription_list' %}" class="nav-link {% if 'prescriptions' in request.path %}active{% endif %}">
+                    <i class="bi bi-file-earmark-medical"></i>
+                    <span>Prescriptions</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'medicine_list' %}" class="nav-link {% if 'pharmacy' in request.path %}active{% endif %}">
+                    <i class="bi bi-capsule"></i>
+                    <span>Pharmacy</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'admin_billing_dashboard' %}" class="nav-link {% if 'billing' in request.path %}active{% endif %}">
+                    <i class="bi bi-receipt"></i>
+                    <span>Billing</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'reports_dashboard' %}" class="nav-link {% if 'reports' in request.path %}active{% endif %}">
+                    <i class="bi bi-bar-chart-line"></i>
+                    <span>Reports & Analytics</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/admin/accounts/customuser/" target="_blank" class="nav-link">
+                    <i class="bi bi-people"></i>
+                    <span>Users</span>
+                </a>
+            </li>
+
+        {% elif user.role == 'DOCTOR' %}
+            <!-- DOCTOR NAVIGATION -->
+            <li class="nav-item">
+                <a href="{% url 'doctor_dashboard' %}" class="nav-link active" data-target="doctor-overview">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'doctor_appointment_list' %}" class="nav-link {% if 'appointments' in request.path %}active{% endif %}">
+                    <i class="bi bi-calendar-check"></i>
+                    <span>My Appointments</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#patients" class="nav-link" data-target="doctor-patients">
+                    <i class="bi bi-people"></i>
+                    <span>My Patients</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'doctor_prescription_list' %}" class="nav-link {% if 'prescriptions' in request.path and request.resolver_match.url_name != 'prescription_select_appointment' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-medical"></i>
+                    <span>My Prescriptions</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'prescription_select_appointment' %}" class="nav-link {% if request.resolver_match.url_name == 'prescription_select_appointment' %}active{% endif %}">
+                    <i class="bi bi-pencil-square"></i>
+                    <span>Create Prescription</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#profile" class="nav-link" data-target="doctor-profile">
+                    <i class="bi bi-person-badge"></i>
+                    <span>My Profile</span>
+                </a>
+            </li>
+
+        {% elif user.role == 'PATIENT' %}
+            <!-- PATIENT NAVIGATION -->
+            <li class="nav-item">
+                <a href="{% url 'patient_dashboard' %}" class="nav-link active" data-target="patient-overview">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'appointment_book' %}" class="nav-link {% if request.resolver_match.url_name == 'appointment_book' %}active{% endif %}">
+                    <i class="bi bi-plus-circle"></i>
+                    <span>Book Appointment</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'patient_appointment_list' %}" class="nav-link {% if request.resolver_match.url_name == 'patient_appointment_list' %}active{% endif %}">
+                    <i class="bi bi-calendar2-heart"></i>
+                    <span>My Appointments</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'patient_prescription_list' %}" class="nav-link {% if 'prescriptions' in request.path %}active{% endif %}">
+                    <i class="bi bi-file-medical"></i>
+                    <span>My Prescriptions</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#medical-history" class="nav-link" data-target="patient-medical-history">
+                    <i class="bi bi-journal-medical"></i>
+                    <span>Medical History</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'patient_bill_list' %}" class="nav-link {% if 'billing' in request.path %}active{% endif %}">
+                    <i class="bi bi-receipt-cutoff"></i>
+                    <span>My Bills</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#profile" class="nav-link" data-target="patient-profile">
+                    <i class="bi bi-person-bounding-box"></i>
+                    <span>My Profile</span>
+                </a>
+            </li>
+        {% endif %}
+
+        <div class="sidebar-nav-heading mt-3">Account</div>
+        <li class="nav-item">
+            <a href="{% url 'logout' %}" class="nav-link text-danger">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </a>
+        </li>
+    </ul>
+</aside>
+
+<!-- Mobile Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>

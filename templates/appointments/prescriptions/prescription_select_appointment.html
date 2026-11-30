@@ -1,0 +1,164 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Select Consultation to Prescribe - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Prescription Issuance{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">Select Consultation for Prescription</h4>
+            <p class="text-muted small mb-0">Choose an approved or completed consultation to write and issue an electronic prescription.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'doctor_prescription_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-file-earmark-medical me-1"></i> My Prescriptions History
+            </a>
+        </div>
+    </div>
+
+    <!-- Search Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-8">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search consultations by patient name, ID, or complaint...">
+                </div>
+            </div>
+            <div class="col-md-4 d-flex gap-1">
+                <button type="submit" class="btn btn-navy btn-sm text-white px-3" style="background-color: var(--hms-navy);">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if query %}
+                    <a href="{% url 'prescription_select_appointment' %}" class="btn btn-outline-secondary btn-sm px-3">
+                        Clear
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Consultations Table -->
+    <div class="hms-table-card mb-4">
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Patient Information</th>
+                        <th>Patient ID</th>
+                        <th>Chief Complaint</th>
+                        <th>Consultation Status</th>
+                        <th>Prescription</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-navy">
+                                    <i class="bi bi-calendar-check text-teal me-1"></i> {{ appt.appointment_date|date:"M d, Y" }}
+                                </div>
+                                <small class="text-muted">{{ appt.appointment_time|time:"h:i A" }}</small>
+                            </td>
+
+                            <td>
+                                <div class="fw-bold text-dark">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</div>
+                                <small class="text-muted">{{ appt.patient.gender }} | Phone: {{ appt.patient.phone_number|default:"N/A" }}</small>
+                            </td>
+
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ appt.patient.patient_id }}</span>
+                            </td>
+
+                            <td>
+                                <div class="text-truncate" style="max-width: 200px;" title="{{ appt.reason_for_visit }}">
+                                    {{ appt.reason_for_visit }}
+                                </div>
+                            </td>
+
+                            <td>
+                                {% if appt.status == 'COMPLETED' %}
+                                    <span class="badge badge-status-completed">Completed</span>
+                                {% elif appt.status == 'APPROVED' %}
+                                    <span class="badge badge-status-approved">Approved</span>
+                                {% elif appt.status == 'PENDING' %}
+                                    <span class="badge badge-status-pending">Pending Review</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ appt.status }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if appt.prescription %}
+                                    <span class="badge bg-teal bg-opacity-10 text-teal border border-teal">
+                                        <i class="bi bi-check-circle me-1"></i> Issued (#RX-{{ appt.prescription.id|stringformat:"05d" }})
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-warning bg-opacity-10 text-dark border border-warning">
+                                        <i class="bi bi-clock me-1"></i> Not Prescribed
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-end">
+                                {% if appt.prescription %}
+                                    <a href="{% url 'prescription_detail' appt.prescription.pk %}" class="btn btn-sm btn-outline-teal" style="color: var(--hms-teal); border-color: var(--hms-teal);">
+                                        <i class="bi bi-eye me-1"></i> View Rx
+                                    </a>
+                                {% elif appt.status in 'APPROVED,COMPLETED' %}
+                                    <a href="{% url 'prescription_create' appt.pk %}" class="btn btn-sm btn-teal text-white fw-semibold" style="background-color: var(--hms-teal);">
+                                        <i class="bi bi-pencil-square me-1"></i> Write Rx
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'appointment_detail' appt.pk %}" class="btn btn-sm btn-light border text-muted">
+                                        <i class="bi bi-arrow-right"></i> Review Appt
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-x fs-1 d-block mb-2 text-teal"></i>
+                                <h5>No Consultations Found</h5>
+                                <p class="small mb-0">No consultations match your query or are currently assigned to you.</p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">Previous</a>
+                        </li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

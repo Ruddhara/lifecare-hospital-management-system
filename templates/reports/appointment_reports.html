@@ -1,0 +1,383 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Appointment Analytics & Reports - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Appointment Intelligence{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Top Bar & Breadcrumb -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}" class="text-teal text-decoration-none">Analytics Center</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Appointment Reports</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">
+                <i class="bi bi-calendar-check text-teal me-2"></i> Clinical Consultation Analytics
+            </h4>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'export_appointments_csv' %}?preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&doctor={{ selected_doctor }}&status={{ selected_status }}&q={{ search_query }}"
+               class="btn btn-outline-success btn-sm px-3 fw-semibold">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+            </a>
+            <a href="{% url 'reports_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Reports Center
+            </a>
+        </div>
+    </div>
+
+    <!-- Reusable Date Range Filter Card -->
+    {% include 'reports/includes/date_filter_card.html' %}
+
+    <!-- 5 Core Appointment Status Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_count }}</div>
+                        <div class="stat-label">Total Volume</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary"><i class="bi bi-calendar3"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-success">{{ completed_count }}</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="stat-icon-box bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-teal" style="color: var(--hms-teal) !important;">{{ approved_count }}</div>
+                        <div class="stat-label">Approved</div>
+                    </div>
+                    <div class="stat-icon-box" style="background-color: rgba(0,168,150,0.12); color: var(--hms-teal);"><i class="bi bi-calendar-event"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">{{ pending_count }}</div>
+                        <div class="stat-label">Pending</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-danger">{{ rejected_count|add:cancelled_count }}</div>
+                        <div class="stat-label">Cancelled / Rejected</div>
+                    </div>
+                    <div class="stat-icon-box bg-danger-subtle text-danger"><i class="bi bi-x-circle"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row: Status Doughnut + Monthly Trend -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="chart-card h-100">
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title text-navy"><i class="bi bi-pie-chart text-teal me-2"></i> Status Distribution</h6>
+                    <small class="text-muted">Proportion of appointment statuses in range</small>
+                </div>
+                <div style="height: 260px;" class="d-flex align-items-center justify-content-center">
+                    <canvas id="statusDoughnutChart"
+                            data-labels='{{ status_labels_json|safe }}'
+                            data-values='{{ status_values_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="chart-card h-100">
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title text-navy"><i class="bi bi-graph-up text-primary me-2"></i> Monthly Booking Trajectory</h6>
+                    <small class="text-muted">Consultation demand patterns over time</small>
+                </div>
+                <div style="height: 260px;">
+                    <canvas id="apptTrendChart"
+                            data-labels='{{ trend_labels_json|safe }}'
+                            data-values='{{ trend_values_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Workload Bar Chart -->
+    <div class="chart-card mb-4">
+        <div class="chart-card-header">
+            <h6 class="chart-card-title text-navy"><i class="bi bi-bar-chart-line-fill text-teal me-2"></i> Physician Consultation Volume</h6>
+            <small class="text-muted">Consultation count distribution by medical specialist</small>
+        </div>
+        <div style="height: 270px;">
+            <canvas id="doctorBarChart"
+                    data-labels='{{ doc_chart_labels_json|safe }}'
+                    data-values='{{ doc_chart_values_json|safe }}'>
+            </canvas>
+        </div>
+    </div>
+
+    <!-- Secondary Filter & Search Bar -->
+    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Hidden inputs to preserve date filters -->
+            <input type="hidden" name="preset" value="{{ date_filter.preset }}">
+            {% if date_filter.start_date_str %}<input type="hidden" name="start_date" value="{{ date_filter.start_date_str }}">{% endif %}
+            {% if date_filter.end_date_str %}<input type="hidden" name="end_date" value="{{ date_filter.end_date_str }}">{% endif %}
+
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0" placeholder="Search patient, doctor, reason...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="doctor" class="form-select form-select-sm">
+                    <option value="">All Attending Doctors</option>
+                    {% for doc in all_doctors %}
+                        <option value="{{ doc.pk }}" {% if selected_doctor|slugify == doc.pk|slugify %}selected{% endif %}>
+                            Dr. {{ doc.user.get_full_name|default:doc.user.username }} ({{ doc.specialization }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="COMPLETED" {% if selected_status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="APPROVED" {% if selected_status == 'APPROVED' %}selected{% endif %}>Approved</option>
+                    <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>Pending</option>
+                    <option value="CANCELLED" {% if selected_status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                    <option value="REJECTED" {% if selected_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy text-white btn-sm flex-grow-1" style="background-color: var(--hms-navy);">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if search_query or selected_doctor or selected_status %}
+                    <a href="?preset={{ date_filter.preset }}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Appointment Ledger Table -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white mb-4">
+        <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-navy mb-0">
+                <i class="bi bi-table text-teal me-1"></i> Consultation Records Ledger
+            </h6>
+            <span class="badge bg-secondary-subtle text-secondary">{{ total_count }} Record{{ total_count|pluralize }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Appointment Ref</th>
+                        <th>Patient Name & ID</th>
+                        <th>Attending Doctor</th>
+                        <th>Schedule</th>
+                        <th>Reason for Visit</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                        <tr>
+                            <td class="ps-4">
+                                <span class="fw-bold text-navy">#APT-{{ appt.id|stringformat:"05d" }}</span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-navy">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</div>
+                                <div class="text-muted small">{{ appt.patient.patient_id }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-navy">Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</div>
+                                <div class="text-secondary small">{{ appt.doctor.specialization }}</div>
+                            </td>
+                            <td>
+                                <div><i class="bi bi-calendar3 me-1 text-muted"></i> {{ appt.appointment_date }}</div>
+                                <div class="text-muted small"><i class="bi bi-clock me-1"></i> {{ appt.appointment_time }}</div>
+                            </td>
+                            <td class="text-truncate" style="max-width: 180px;" title="{{ appt.reason_for_visit }}">
+                                {{ appt.reason_for_visit|default:"Routine consultation" }}
+                            </td>
+                            <td class="text-center">
+                                {% if appt.status == 'COMPLETED' %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Completed</span>
+                                {% elif appt.status == 'APPROVED' %}
+                                    <span class="badge bg-info-subtle text-teal border border-info-subtle px-2 py-1" style="color: var(--hms-teal) !important;">Approved</span>
+                                {% elif appt.status == 'PENDING' %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">Pending</span>
+                                {% elif appt.status == 'CANCELLED' %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Cancelled</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary px-2 py-1">{{ appt.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{% url 'appointment_detail' pk=appt.pk %}" class="btn btn-outline-navy btn-sm" style="border-color: var(--hms-navy); color: var(--hms-navy);" title="View Chart">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary"></i>
+                                No appointments found matching the selected criteria.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="card-footer bg-light py-3 d-flex flex-wrap justify-content-between align-items-center">
+                <div class="small text-muted mb-2 mb-sm-0">
+                    Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ total_count }} appointments
+                </div>
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&doctor={{ selected_doctor }}&status={{ selected_status }}&q={{ search_query }}">Previous</a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item active">
+                            <span class="page-link" style="background-color: var(--hms-navy); border-color: var(--hms-navy);">{{ page_obj.number }}</span>
+                        </li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&doctor={{ selected_doctor }}&status={{ selected_status }}&q={{ search_query }}">Next</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!window.Chart) return;
+
+        // 1. Status Doughnut Chart
+        const statusCanvas = document.getElementById('statusDoughnutChart');
+        if (statusCanvas) {
+            const labels = JSON.parse(statusCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(statusCanvas.getAttribute('data-values') || '[]');
+            new Chart(statusCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#198754', '#00a896', '#ffc107', '#dc3545', '#6c757d'],
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // 2. Trend Line Chart
+        const trendCanvas = document.getElementById('apptTrendChart');
+        if (trendCanvas) {
+            const labels = JSON.parse(trendCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(trendCanvas.getAttribute('data-values') || '[]');
+            new Chart(trendCanvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Appointments',
+                        data: values,
+                        borderColor: '#0a1f33',
+                        backgroundColor: 'rgba(10, 31, 51, 0.08)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#0a1f33',
+                        borderWidth: 2.5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 3. Doctor Workload Bar Chart
+        const docCanvas = document.getElementById('doctorBarChart');
+        if (docCanvas) {
+            const labels = JSON.parse(docCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(docCanvas.getAttribute('data-values') || '[]');
+            new Chart(docCanvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Appointments',
+                        data: values,
+                        backgroundColor: 'rgba(0, 168, 150, 0.8)',
+                        borderColor: '#00a896',
+                        borderWidth: 1.5,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

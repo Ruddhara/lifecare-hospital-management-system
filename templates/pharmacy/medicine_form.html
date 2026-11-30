@@ -1,0 +1,178 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{{ action_title }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}{{ action_title }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-xl-10">
+        <!-- Breadcrumb & Back -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1 small">
+                        <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'medicine_list' %}" class="text-teal text-decoration-none">Pharmacy</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{% if is_create %}Add Medicine{% else %}Edit Medicine{% endif %}</li>
+                    </ol>
+                </nav>
+                <h4 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-capsule-pill text-teal me-2"></i> {{ action_title }}
+                </h4>
+            </div>
+            <div class="mt-2 mt-md-0">
+                <a href="{% url 'medicine_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Pharmacy
+                </a>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small mb-4">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <!-- Section 1: Identification & Classification -->
+                <h6 class="fw-bold text-teal mb-3">
+                    <i class="bi bi-card-checklist me-1"></i> 1. Product Identification & Classification
+                </h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="{{ form.name.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Medicine Name <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Category / Therapeutic Class <span class="text-danger">*</span>
+                        </label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                            <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.manufacturer.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Manufacturer / Brand <span class="text-danger">*</span>
+                        </label>
+                        {{ form.manufacturer }}
+                        {% if form.manufacturer.errors %}
+                            <div class="text-danger small mt-1">{{ form.manufacturer.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="{{ form.batch_number.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Batch Number <span class="text-danger">*</span>
+                        </label>
+                        {{ form.batch_number }}
+                        <div class="form-text small">{{ form.batch_number.help_text }}</div>
+                        {% if form.batch_number.errors %}
+                            <div class="text-danger small mt-1">{{ form.batch_number.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <hr class="my-4 text-muted">
+
+                <!-- Section 2: Inventory & Pricing Parameters -->
+                <h6 class="fw-bold text-teal mb-3">
+                    <i class="bi bi-boxes me-1"></i> 2. Inventory Stock, Pricing & Expiration
+                </h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label for="{{ form.quantity.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Stock Quantity <span class="text-danger">*</span>
+                        </label>
+                        {{ form.quantity }}
+                        {% if form.quantity.errors %}
+                            <div class="text-danger small mt-1">{{ form.quantity.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="{{ form.minimum_stock_level.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Low Stock Threshold <span class="text-danger">*</span>
+                        </label>
+                        {{ form.minimum_stock_level }}
+                        <div class="form-text small">Triggers reorder warning</div>
+                        {% if form.minimum_stock_level.errors %}
+                            <div class="text-danger small mt-1">{{ form.minimum_stock_level.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="{{ form.unit_price.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Unit Price (₹) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.unit_price }}
+                        {% if form.unit_price.errors %}
+                            <div class="text-danger small mt-1">{{ form.unit_price.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="{{ form.expiry_date.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Expiration Date <span class="text-danger">*</span>
+                        </label>
+                        {{ form.expiry_date }}
+                        {% if form.expiry_date.errors %}
+                            <div class="text-danger small mt-1">{{ form.expiry_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12">
+                        <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Clinical Description & Storage Precautions
+                        </label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Datalist for Categories -->
+                <datalist id="categoryOptions">
+                    {% for val, label in common_categories %}
+                        {% if val %}<option value="{{ val }}">{{ label }}</option>{% endif %}
+                    {% endfor %}
+                </datalist>
+
+                <!-- Actions -->
+                <div class="d-flex gap-2 justify-content-end pt-3 border-top">
+                    {% if is_create %}
+                        <a href="{% url 'medicine_list' %}" class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-teal text-white px-4 shadow-sm" style="background-color: var(--hms-teal);">
+                            <i class="bi bi-plus-circle me-1"></i> Add Medicine to Inventory
+                        </button>
+                    {% else %}
+                        <a href="{% url 'medicine_detail' medicine.pk %}" class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-teal text-white px-4 shadow-sm" style="background-color: var(--hms-teal);">
+                            <i class="bi bi-check2-circle me-1"></i> Update Medicine Details
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

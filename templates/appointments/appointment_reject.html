@@ -1,0 +1,100 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Reject Appointment #APT-{{ appointment.id|stringformat:"05d" }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Reject Consultation Request{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    {% if user.role == 'ADMIN' %}
+                        <li class="breadcrumb-item"><a href="{% url 'admin_appointment_list' %}" class="text-teal text-decoration-none">Appointments</a></li>
+                    {% else %}
+                        <li class="breadcrumb-item"><a href="{% url 'doctor_appointment_list' %}" class="text-teal text-decoration-none">Consultations</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item"><a href="{% url 'appointment_detail' appointment.pk %}" class="text-teal text-decoration-none">#APT-{{ appointment.id|stringformat:"05d" }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Reject Request</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">Reject Consultation Request</h4>
+        </div>
+        <div>
+            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Back to Consultation
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Rejection for #APT-{{ appointment.id|stringformat:"05d" }}
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-warning d-flex align-items-center mb-4">
+                        <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                        <div>
+                            Rejecting this appointment will free up the doctor's time slot and notify the patient with your reason. This action cannot be undone.
+                        </div>
+                    </div>
+
+                    <!-- Appointment Summary -->
+                    <div class="p-3 rounded-3 bg-light border mb-4">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Patient Name</span>
+                                <span class="fw-bold text-navy">{{ appointment.patient.user.get_full_name|default:appointment.patient.user.username }} ({{ appointment.patient.patient_id }})</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Consulting Doctor</span>
+                                <span class="fw-bold text-navy">Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }} ({{ appointment.doctor.department }})</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Scheduled Date & Time</span>
+                                <span class="fw-semibold text-navy">{{ appointment.appointment_date|date:"F d, Y" }} at {{ appointment.appointment_time|time:"h:i A" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Reason for Visit</span>
+                                <span class="text-secondary">{{ appointment.reason_for_visit }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <label for="{{ form.rejection_reason.id_for_label }}" class="form-label fw-bold text-navy">
+                                Reason for Rejection <span class="text-danger">*</span>
+                            </label>
+                            {{ form.rejection_reason }}
+                            {% if form.rejection_reason.errors %}
+                                <div class="invalid-feedback d-block mt-1">
+                                    {{ form.rejection_reason.errors|join:", " }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Please provide a clear and respectful reason so the patient understands why the consultation cannot proceed.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                                <i class="bi bi-x-circle me-1"></i> Confirm & Reject Appointment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

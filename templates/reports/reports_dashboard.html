@@ -1,0 +1,416 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Executive Intelligence & Analytics - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Reports & Analytics Center{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header & Sub-Navigation Pills -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">
+                <i class="bi bi-graph-up text-teal me-2"></i> Executive Intelligence & Analytics
+            </h4>
+            <p class="text-muted small mb-0">
+                Hospital-wide operational, clinical, pharmacy, and financial intelligence computed directly from the live database.
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+            <a href="{% url 'appointment_reports' %}" class="btn btn-outline-navy btn-sm px-3" style="border-color: var(--hms-navy); color: var(--hms-navy);">
+                <i class="bi bi-calendar-check me-1"></i> Appointments
+            </a>
+            <a href="{% url 'patient_reports' %}" class="btn btn-outline-teal btn-sm px-3" style="border-color: var(--hms-teal); color: var(--hms-teal);">
+                <i class="bi bi-people me-1"></i> Patients
+            </a>
+            <a href="{% url 'doctor_reports' %}" class="btn btn-outline-navy btn-sm px-3" style="border-color: var(--hms-navy); color: var(--hms-navy);">
+                <i class="bi bi-heart-pulse me-1"></i> Doctors
+            </a>
+            <a href="{% url 'revenue_reports' %}" class="btn btn-outline-success btn-sm px-3">
+                <i class="bi bi-cash-stack me-1"></i> Revenue
+            </a>
+            <a href="{% url 'pharmacy_reports' %}" class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-capsule me-1"></i> Pharmacy
+            </a>
+        </div>
+    </div>
+
+    <!-- 9 Core Global KPI Stat Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Patients -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_patients }}</div>
+                        <div class="stat-label">Total Registered Patients</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <a href="{% url 'patient_reports' %}" class="text-teal text-decoration-none fw-semibold">
+                        View demographic breakdown &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Total Doctors -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_doctors }}</div>
+                        <div class="stat-label">Medical Specialists</div>
+                    </div>
+                    <div class="stat-icon-box bg-info-subtle text-teal" style="color: var(--hms-teal);">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <a href="{% url 'doctor_reports' %}" class="text-teal text-decoration-none fw-semibold">
+                        View clinical performance &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Total Appointments -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_appointments }}</div>
+                        <div class="stat-label">Total Consultations</div>
+                    </div>
+                    <div class="stat-icon-box bg-secondary-subtle text-navy">
+                        <i class="bi bi-calendar3"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <a href="{% url 'appointment_reports' %}" class="text-teal text-decoration-none fw-semibold">
+                        Audit booking status &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Completed Appointments -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-success">{{ completed_appointments }}</div>
+                        <div class="stat-label">Completed Consultations</div>
+                    </div>
+                    <div class="stat-icon-box bg-success-subtle text-success">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">Cleared & evaluated patient encounters</div>
+            </div>
+        </div>
+
+        <!-- 5. Pending Appointments -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card {% if pending_appointments > 0 %}stat-card-border-warning{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">{{ pending_appointments }}</div>
+                        <div class="stat-label">Pending Approval</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">Awaiting administrative confirmation</div>
+            </div>
+        </div>
+
+        <!-- 6. Total Revenue Collected -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-success">₹{{ total_revenue }}</div>
+                        <div class="stat-label">Total Revenue Collected</div>
+                    </div>
+                    <div class="stat-icon-box bg-success-subtle text-success">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <a href="{% url 'revenue_reports' %}" class="text-teal text-decoration-none fw-semibold">
+                        View financial breakdown &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Outstanding Balance -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card {% if outstanding_balance > 0 %}stat-card-border-warning{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">₹{{ outstanding_balance }}</div>
+                        <div class="stat-label">Outstanding Balance Due</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning">
+                        <i class="bi bi-exclamation-circle"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">Unsettled receivables across active invoices</div>
+            </div>
+        </div>
+
+        <!-- 8. Total Pharmacy Medicines -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_medicines }}</div>
+                        <div class="stat-label">Pharmacy Drug Batches</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-capsule"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">{{ total_stock_units }} total stock units in pharmacy</div>
+            </div>
+        </div>
+
+        <!-- 9. Low-Stock Medicines -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card {% if low_stock_medicines > 0 or out_of_stock_medicines > 0 %}stat-card-border-danger{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-danger">{{ low_stock_medicines }}</div>
+                        <div class="stat-label">Low-Stock Alert Batches</div>
+                    </div>
+                    <div class="stat-icon-box bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    <a href="{% url 'pharmacy_reports' %}?stock_status=low" class="text-danger text-decoration-none fw-semibold">
+                        {{ out_of_stock_medicines }} depleted out-of-stock &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overview Charts: 6-Month Trends -->
+    <div class="row g-4 mb-4">
+        <!-- Monthly Appointment Trend Chart -->
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="chart-card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="chart-card-title text-navy">
+                            <i class="bi bi-calendar3-range me-2 text-teal"></i> Consultation Volume Trend
+                        </h6>
+                        <small class="text-muted">Total bookings handled across the past 6 months</small>
+                    </div>
+                    <a href="{% url 'appointment_reports' %}" class="btn btn-xs btn-outline-secondary" style="font-size: 0.75rem;">
+                        Details &rarr;
+                    </a>
+                </div>
+                <div style="height: 280px;">
+                    <canvas id="overviewApptsChart"
+                            data-labels='{{ months_labels_json|safe }}'
+                            data-values='{{ appointments_series_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Revenue Trend Chart -->
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="chart-card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="chart-card-title text-navy">
+                            <i class="bi bi-cash-coin me-2 text-success"></i> Revenue Collections Trend (₹)
+                        </h6>
+                        <small class="text-muted">Actual settled payments received over the past 6 months</small>
+                    </div>
+                    <a href="{% url 'revenue_reports' %}" class="btn btn-xs btn-outline-secondary" style="font-size: 0.75rem;">
+                        Details &rarr;
+                    </a>
+                </div>
+                <div style="height: 280px;">
+                    <canvas id="overviewRevChart"
+                            data-labels='{{ months_labels_json|safe }}'
+                            data-values='{{ revenue_series_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Departmental & Inventory Breakdown Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Clinical Department Distribution -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-diagram-3-fill text-teal me-2"></i> Clinical Department Roster
+                    </h6>
+                    <a href="{% url 'doctor_reports' %}" class="text-teal small text-decoration-none fw-semibold">All Staff &rarr;</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-secondary">
+                            <tr>
+                                <th>Department Name</th>
+                                <th class="text-center">Specialists</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dept in dept_distribution %}
+                                <tr>
+                                    <td class="fw-semibold text-navy">{{ dept.department|default:"General Medicine" }}</td>
+                                    <td class="text-center"><span class="badge bg-light text-navy border">{{ dept.total }} Doctor{{ dept.total|pluralize }}</span></td>
+                                    <td class="text-end">
+                                        <a href="{% url 'doctor_reports' %}?department={{ dept.department }}" class="btn btn-xs btn-outline-navy py-0 px-2" style="font-size: 0.75rem;">
+                                            Audit
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-center py-3 text-muted">No medical staff registered yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Critical Inventory Indicators -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-shield-exclamation text-danger me-2"></i> Pharmacy Safety Indicators
+                    </h6>
+                    <a href="{% url 'pharmacy_reports' %}" class="text-teal small text-decoration-none fw-semibold">Dispensary Audit &rarr;</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <div class="fw-semibold text-navy">Depleted Stock (Zero Qty)</div>
+                            <small class="text-muted">Medications completely unavailable for patient dispensing</small>
+                        </div>
+                        <span class="badge {% if out_of_stock_medicines > 0 %}bg-danger{% else %}bg-success{% endif %} fs-6 px-3">
+                            {{ out_of_stock_medicines }}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <div class="fw-semibold text-navy">Low Stock Threshold Warnings</div>
+                            <small class="text-muted">Medications at or below minimum reserve safety buffer</small>
+                        </div>
+                        <span class="badge {% if low_stock_medicines > 0 %}bg-warning text-dark{% else %}bg-success{% endif %} fs-6 px-3">
+                            {{ low_stock_medicines }}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <div class="fw-semibold text-navy">Expired Drug Batches</div>
+                            <small class="text-muted">Medications past safety expiry date requiring disposal</small>
+                        </div>
+                        <span class="badge {% if expired_medicines > 0 %}bg-danger{% else %}bg-secondary{% endif %} fs-6 px-3">
+                            {{ expired_medicines }}
+                        </span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div>
+                            <div class="fw-semibold text-navy">Nearing Expiry (Within 60 Days)</div>
+                            <small class="text-muted">Medications nearing shelf-life completion</small>
+                        </div>
+                        <span class="badge {% if nearing_expiry_medicines > 0 %}bg-warning text-dark{% else %}bg-secondary{% endif %} fs-6 px-3">
+                            {{ nearing_expiry_medicines }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!window.Chart) return;
+
+        // Overview Appointments Trend Chart
+        const apptCanvas = document.getElementById('overviewApptsChart');
+        if (apptCanvas) {
+            const labels = JSON.parse(apptCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(apptCanvas.getAttribute('data-values') || '[]');
+            new Chart(apptCanvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Appointments',
+                        data: values,
+                        borderColor: '#00a896',
+                        backgroundColor: 'rgba(0, 168, 150, 0.1)',
+                        borderWidth: 2.5,
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: '#00a896',
+                        pointRadius: 4,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Overview Revenue Trend Chart
+        const revCanvas = document.getElementById('overviewRevChart');
+        if (revCanvas) {
+            const labels = JSON.parse(revCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(revCanvas.getAttribute('data-values') || '[]');
+            new Chart(revCanvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Revenue (₹)',
+                        data: values,
+                        backgroundColor: 'rgba(10, 31, 51, 0.85)',
+                        borderColor: '#0a1f33',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

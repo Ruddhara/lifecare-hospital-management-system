@@ -1,0 +1,303 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Invoice #{{ bill.bill_number }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Invoice Statement #{{ bill.bill_number }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item">
+                        <a href="{% if is_admin %}{% url 'admin_dashboard' %}{% else %}{% url 'patient_dashboard' %}{% endif %}" class="text-teal text-decoration-none">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="{% if is_admin %}{% url 'admin_billing_dashboard' %}{% else %}{% url 'patient_bill_list' %}{% endif %}" class="text-teal text-decoration-none">
+                            {% if is_admin %}Billing Ledger{% else %}My Invoices{% endif %}
+                        </a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">#{{ bill.bill_number }}</li>
+                </ol>
+            </nav>
+            <div class="d-flex align-items-center gap-2">
+                <h4 class="fw-bold text-navy mb-0">Invoice #{{ bill.bill_number }}</h4>
+                {% if bill.payment_status == 'PAID' %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i> FULLY SETTLED</span>
+                {% elif bill.payment_status == 'PARTIAL' %}
+                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1"><i class="bi bi-pie-chart me-1"></i> PARTIALLY PAID</span>
+                {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-clock-history me-1"></i> PAYMENT PENDING</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
+            {% if is_admin %}
+                {% if bill.balance_due > 0 %}
+                    <a href="{% url 'payment_create' bill_id=bill.id %}" class="btn btn-teal text-white btn-sm px-3 fw-semibold shadow-sm" style="background-color: var(--hms-teal);">
+                        <i class="bi bi-cash me-1"></i> Record Payment
+                    </a>
+                {% endif %}
+                <a href="{% url 'bill_edit' pk=bill.id %}" class="btn btn-outline-primary btn-sm px-3">
+                    <i class="bi bi-pencil me-1"></i> Edit Charges
+                </a>
+                <a href="{% url 'admin_billing_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Ledger
+                </a>
+            {% else %}
+                <a href="{% url 'patient_bill_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to My Bills
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Column: Statement & Itemized Breakdown -->
+        <div class="col-lg-8">
+            <!-- Patient & Clinical Consultation Details -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6 border-end-md">
+                        <h6 class="fw-bold text-navy mb-2">
+                            <i class="bi bi-person-circle text-teal me-1"></i> Patient Information
+                        </h6>
+                        <div class="text-navy fw-semibold fs-5">{{ bill.patient.user.get_full_name|default:bill.patient.user.username }}</div>
+                        <div class="text-muted small mt-1">Patient ID: <span class="badge bg-light text-navy border">{{ bill.patient.patient_id }}</span></div>
+                        <div class="text-muted small mt-1"><i class="bi bi-envelope me-1"></i> {{ bill.patient.user.email|default:"N/A" }}</div>
+                        <div class="text-muted small mt-1"><i class="bi bi-telephone me-1"></i> {{ bill.patient.phone_number|default:"N/A" }}</div>
+                        {% if bill.patient.blood_group %}
+                            <div class="text-muted small mt-1"><i class="bi bi-droplet-half text-danger me-1"></i> Blood Group: {{ bill.patient.blood_group }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <h6 class="fw-bold text-navy mb-2">
+                            <i class="bi bi-hospital text-teal me-1"></i> Consultation & Billing Details
+                        </h6>
+                        <div class="text-muted small">
+                            <strong>Invoice Date:</strong> {{ bill.created_at|date:"M d, Y h:i A" }}
+                        </div>
+                        {% if bill.appointment %}
+                            <div class="text-muted small mt-1">
+                                <strong>Consultation:</strong>
+                                <a href="{% url 'appointment_detail' pk=bill.appointment.id %}" class="text-teal text-decoration-none fw-semibold">
+                                    #APT-{{ bill.appointment.id|stringformat:"05d" }}
+                                </a>
+                            </div>
+                            <div class="text-muted small mt-1">
+                                <strong>Attending Doctor:</strong> Dr. {{ bill.appointment.doctor.user.get_full_name }}
+                                <span class="text-secondary">({{ bill.appointment.doctor.specialization.name|default:"General" }})</span>
+                            </div>
+                            <div class="text-muted small mt-1">
+                                <strong>Consultation Date:</strong> {{ bill.appointment.appointment_date }} ({{ bill.appointment.appointment_time }})
+                            </div>
+                        {% else %}
+                            <div class="text-muted small mt-1">
+                                <strong>Service Context:</strong> Direct Outpatient Services
+                            </div>
+                        {% endif %}
+                        <div class="text-muted small mt-1">
+                            <strong>Last Ledger Update:</strong> {{ bill.updated_at|date:"M d, Y h:i A" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Itemized Financial Breakdown Table -->
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white mb-4">
+                <div class="card-header bg-light py-3 border-bottom">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-receipt-cutoff text-teal me-1"></i> Itemized Fee Statement
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th class="ps-4">Service Description</th>
+                                <th class="text-center">Category</th>
+                                <th class="text-end pe-4">Amount (INR)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-navy">Doctor Consultation & Clinical Examination</div>
+                                    <div class="text-muted small">Outpatient medical evaluation and physical diagnostics</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-navy border">Clinical</span>
+                                </td>
+                                <td class="text-end pe-4 fw-semibold text-navy">₹{{ bill.consultation_fee }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-navy">Prescription Medicines & Pharmaceuticals</div>
+                                    <div class="text-muted small">Prescribed drugs and medical dispensary items</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-navy border">Pharmacy</span>
+                                </td>
+                                <td class="text-end pe-4 fw-semibold text-navy">₹{{ bill.medicine_charges }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-navy">Diagnostics, Lab Tests & Hospital Services</div>
+                                    <div class="text-muted small">Pathology, radiology, nursing, or procedure fees</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-navy border">Investigations</span>
+                                </td>
+                                <td class="text-end pe-4 fw-semibold text-navy">₹{{ bill.other_charges }}</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="border-top">
+                            <tr class="bg-light-subtle">
+                                <td colspan="2" class="ps-4 fw-bold text-navy">Total Billed Amount:</td>
+                                <td class="text-end pe-4 fw-bold text-navy fs-6">₹{{ bill.total_amount }}</td>
+                            </tr>
+                            <tr class="text-success">
+                                <td colspan="2" class="ps-4 fw-semibold">Total Payments Received:</td>
+                                <td class="text-end pe-4 fw-semibold">- ₹{{ bill.total_paid }}</td>
+                            </tr>
+                            <tr class="{% if bill.balance_due > 0 %}table-warning{% else %}table-success{% endif %}">
+                                <td colspan="2" class="ps-4 fw-bold fs-6 text-navy">Outstanding Balance Due:</td>
+                                <td class="text-end pe-4 fw-bold fs-5 text-navy">₹{{ bill.balance_due }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Payment Transactions Ledger -->
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white">
+                <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-clock-history text-teal me-1"></i> Payment Transaction Ledger
+                    </h6>
+                    <span class="badge bg-secondary-subtle text-secondary">{{ payments.count }} Payment{{ payments.count|pluralize }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th class="ps-4">Receipt / Reference</th>
+                                <th>Date & Time</th>
+                                <th>Method</th>
+                                <th class="text-end">Amount Paid</th>
+                                <th class="text-center pe-4">Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="fw-semibold text-navy">#{{ payment.transaction_reference }}</div>
+                                        {% if payment.notes %}
+                                            <div class="text-muted small text-truncate" style="max-width: 180px;">{{ payment.notes }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted small">
+                                        {{ payment.payment_date|date:"M d, Y" }}
+                                        <div class="text-secondary small">{{ payment.payment_date|time:"h:i A" }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-navy border">
+                                            {{ payment.get_payment_method_display }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end fw-bold text-success">
+                                        ₹{{ payment.amount_paid }}
+                                    </td>
+                                    <td class="text-center pe-4">
+                                        <a href="{% url 'payment_receipt' pk=payment.pk %}" class="btn btn-outline-teal btn-sm" style="border-color: var(--hms-teal); color: var(--hms-teal);" title="View Printable Receipt">
+                                            <i class="bi bi-printer me-1"></i> Receipt
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        <i class="bi bi-credit-card-2-front fs-2 d-block mb-2 text-secondary"></i>
+                                        No payments recorded yet for this bill.
+                                        {% if is_admin and bill.balance_due > 0 %}
+                                            <div class="mt-2">
+                                                <a href="{% url 'payment_create' bill_id=bill.id %}" class="btn btn-sm btn-teal text-white" style="background-color: var(--hms-teal);">
+                                                    <i class="bi bi-cash me-1"></i> Record First Payment
+                                                </a>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Column: Settlement Summary Card & Actions -->
+        <div class="col-lg-4">
+            <!-- Settlement Progress Card -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+                <h6 class="fw-bold text-navy mb-3">
+                    <i class="bi bi-shield-check text-teal me-1"></i> Settlement Progress
+                </h6>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Payment Coverage:</span>
+                    <span class="fw-bold text-navy">{{ settlement_percentage }}%</span>
+                </div>
+                <div class="progress mb-4" style="height: 10px;">
+                    <div class="progress-bar {% if settlement_percentage >= 100 %}bg-success{% elif settlement_percentage > 0 %}bg-warning{% else %}bg-secondary{% endif %}" role="progressbar" style="width: {{ settlement_percentage }}%;" aria-valuenow="{{ settlement_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-center py-1">
+                        <span class="text-muted small">Total Billed:</span>
+                        <strong class="text-navy">₹{{ bill.total_amount }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-1">
+                        <span class="text-muted small">Total Settled:</span>
+                        <strong class="text-success">₹{{ bill.total_paid }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-top mt-2">
+                        <span class="fw-semibold text-navy">Balance Due:</span>
+                        <span class="fw-bold fs-5 {% if bill.balance_due > 0 %}text-warning{% else %}text-success{% endif %}">
+                            ₹{{ bill.balance_due }}
+                        </span>
+                    </div>
+                </div>
+
+                {% if is_admin and bill.balance_due > 0 %}
+                    <div class="mt-3">
+                        <a href="{% url 'payment_create' bill_id=bill.id %}" class="btn btn-teal text-white w-100 fw-semibold" style="background-color: var(--hms-teal);">
+                            <i class="bi bi-cash-stack me-1"></i> Record Payment (₹{{ bill.balance_due }})
+                        </a>
+                    </div>
+                {% elif bill.balance_due <= 0 %}
+                    <div class="alert alert-success py-2 px-3 small text-center mt-3 mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i> This account is fully settled.
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Quick Assistance / Hospital Notice -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                <h6 class="fw-bold text-navy mb-2">
+                    <i class="bi bi-info-circle text-teal me-1"></i> Hospital Billing Policy
+                </h6>
+                <p class="text-muted small mb-2">
+                    Payments are confirmed in real-time across Cash, UPI, Card, Net Banking, and approved Health Insurance desks.
+                </p>
+                <div class="text-muted small">
+                    For billing discrepancies or insurance pre-authorizations, please visit the Hospital Accounts counter or call our 24/7 billing helpline.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

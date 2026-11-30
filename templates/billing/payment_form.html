@@ -1,0 +1,172 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Record Payment - Bill #{{ bill.bill_number }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Record Payment{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-xl-8">
+        <!-- Breadcrumb & Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1 small">
+                        <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'admin_billing_dashboard' %}" class="text-teal text-decoration-none">Billing Ledger</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'bill_detail' pk=bill.pk %}" class="text-teal text-decoration-none">Bill #{{ bill.bill_number }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Record Payment</li>
+                    </ol>
+                </nav>
+                <h4 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-cash-coin text-teal me-2"></i> Record Payment for Bill #{{ bill.bill_number }}
+                </h4>
+            </div>
+            <div class="mt-2 mt-md-0">
+                <a href="{% url 'bill_detail' pk=bill.pk %}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Bill
+                </a>
+            </div>
+        </div>
+
+        <!-- Bill Financial Context Card -->
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-7">
+                    <div class="text-muted small text-uppercase fw-bold letter-spacing">Patient & Account</div>
+                    <div class="fs-5 fw-bold text-navy mt-1">
+                        {{ bill.patient.user.get_full_name|default:bill.patient.user.username }}
+                    </div>
+                    <div class="text-muted small">
+                        Patient ID: <span class="badge bg-light text-navy border">{{ bill.patient.patient_id }}</span>
+                        {% if bill.appointment %}
+                            &bull; Consultation: #APT-{{ bill.appointment.id|stringformat:"05d" }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <div class="d-flex justify-content-md-end gap-3">
+                        <div class="text-md-end">
+                            <div class="text-muted small">Total Bill:</div>
+                            <div class="fw-bold text-navy">₹{{ bill.total_amount }}</div>
+                        </div>
+                        <div class="text-md-end">
+                            <div class="text-muted small">Paid So Far:</div>
+                            <div class="fw-bold text-success">₹{{ bill.total_paid }}</div>
+                        </div>
+                        <div class="text-md-end ps-2 border-start">
+                            <div class="text-muted small fw-bold">Balance Due:</div>
+                            <div class="fw-bold text-warning fs-5" id="balanceDueRef">₹{{ bill.balance_due }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Submission Card -->
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+            <form method="post" novalidate id="paymentForm">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small mb-4">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3 mb-4">
+                    <!-- Amount Paid -->
+                    <div class="col-md-6">
+                        <label for="{{ form.amount_paid.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Payment Amount (₹) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.amount_paid }}
+                        {% if form.amount_paid.errors %}
+                            <div class="text-danger small mt-1">{{ form.amount_paid.errors.0 }}</div>
+                        {% else %}
+                            <div class="form-text small text-muted">{{ form.amount_paid.help_text }}</div>
+                        {% endif %}
+
+                        <!-- Quick Settlement Preset Buttons -->
+                        <div class="mt-2 d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-0 px-2" style="font-size: 0.78rem;" id="setFullBalanceBtn">
+                                Full Balance (₹{{ bill.balance_due }})
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-0 px-2" style="font-size: 0.78rem;" id="setHalfBalanceBtn">
+                                50% Partial
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="col-md-6">
+                        <label for="{{ form.payment_method.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Payment Channel / Method <span class="text-danger">*</span>
+                        </label>
+                        {{ form.payment_method }}
+                        {% if form.payment_method.errors %}
+                            <div class="text-danger small mt-1">{{ form.payment_method.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Transaction Reference / Receipt # -->
+                    <div class="col-md-6">
+                        <label for="{{ form.transaction_reference.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Transaction Reference / Receipt #
+                        </label>
+                        {{ form.transaction_reference }}
+                        {% if form.transaction_reference.errors %}
+                            <div class="text-danger small mt-1">{{ form.transaction_reference.errors.0 }}</div>
+                        {% else %}
+                            <div class="form-text small text-muted">{{ form.transaction_reference.help_text }}</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Payment Remarks / Notes -->
+                    <div class="col-md-6">
+                        <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Cashier Notes / Remarks
+                        </label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger small mt-1">{{ form.notes.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Form Action Buttons -->
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    <a href="{% url 'bill_detail' pk=bill.pk %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                    <button type="submit" class="btn btn-teal text-white fw-semibold px-4" style="background-color: var(--hms-teal);">
+                        <i class="bi bi-check-circle me-1"></i> Confirm & Record Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const amountInput = document.getElementById('{{ form.amount_paid.id_for_label }}');
+        const maxBalance = parseFloat("{{ bill.balance_due }}") || 0;
+        const setFullBtn = document.getElementById('setFullBalanceBtn');
+        const setHalfBtn = document.getElementById('setHalfBalanceBtn');
+
+        if (setFullBtn && amountInput) {
+            setFullBtn.addEventListener('click', function() {
+                amountInput.value = maxBalance.toFixed(2);
+            });
+        }
+
+        if (setHalfBtn && amountInput) {
+            setHalfBtn.addEventListener('click', function() {
+                const half = (maxBalance / 2).toFixed(2);
+                amountInput.value = half;
+            });
+        }
+    });
+</script>
+{% endblock %}

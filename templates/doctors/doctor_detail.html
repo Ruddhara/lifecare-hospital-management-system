@@ -1,0 +1,172 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Dr. {{ doctor.user.get_full_name|default:doctor.user.username }} - Profile{% endblock %}
+{% block dashboard_title %}Doctor Profile Dossier{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header with Action Buttons -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">
+                Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}
+            </h4>
+            <p class="text-muted small mb-0">
+                Doctor ID: <span class="badge bg-light text-dark border">{{ doctor.doctor_id }}</span> | Department of {{ doctor.department }}
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'doctor_edit' doctor.pk %}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bi bi-pencil me-1"></i> Edit Doctor
+            </a>
+            <a href="{% url 'doctor_delete' doctor.pk %}" class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-trash me-1"></i> Deactivate / Delete
+            </a>
+            <a href="{% url 'doctor_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Directory
+            </a>
+        </div>
+    </div>
+
+    <!-- Doctor Details Row -->
+    <div class="row g-4 mb-4">
+        <!-- Profile Card -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white text-center h-100">
+                <div class="mb-3">
+                    {% if doctor.profile_image %}
+                        <img src="{{ doctor.profile_image.url }}" alt="{{ doctor.user.username }}" class="rounded-circle img-thumbnail" style="width: 130px; height: 130px; object-fit: cover;">
+                    {% else %}
+                        <div class="sidebar-profile-avatar mx-auto mb-2" style="width: 100px; height: 100px; font-size: 2.5rem;">
+                            {{ doctor.user.first_name|default:doctor.user.username|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Dr. {{ doctor.user.get_full_name|default:doctor.user.username }}</h5>
+                <p class="text-muted small mb-2">{{ doctor.qualification }}</p>
+                <div>
+                    <span class="badge bg-teal px-3 py-1 rounded-pill">{{ doctor.specialization }}</span>
+                </div>
+
+                <hr class="my-3 text-muted">
+
+                <div class="text-start small">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Department:</span>
+                        <span class="fw-semibold">{{ doctor.department }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Experience:</span>
+                        <span class="fw-semibold">{{ doctor.experience }} Years</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Consultation Fee:</span>
+                        <span class="fw-bold text-success">₹{{ doctor.consultation_fee }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Contact Phone:</span>
+                        <span class="fw-semibold">{{ doctor.phone_number }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Email:</span>
+                        <span class="fw-semibold">{{ doctor.user.email|default:"Not recorded" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Availability Status:</span>
+                        {% if doctor.availability_status %}
+                            <span class="badge badge-status-approved">Available</span>
+                        {% else %}
+                            <span class="badge badge-status-cancelled">Off Duty</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Registered On:</span>
+                        <span class="text-muted">{{ doctor.created_at|date:"M d, Y" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clinical Stats & Overview -->
+        <div class="col-lg-8">
+            <!-- 3 Stat Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-primary">
+                        <div class="stat-number text-primary">{{ total_appointments }}</div>
+                        <div class="stat-label">Total Consultations</div>
+                        <div class="mt-2 text-muted small">All appointments booked</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-success">
+                        <div class="stat-number text-success">{{ completed_appointments }}</div>
+                        <div class="stat-label">Completed</div>
+                        <div class="mt-2 text-muted small">Successfully examined</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-warning">
+                        <div class="stat-number text-warning">{{ pending_appointments }}</div>
+                        <div class="stat-label">Pending</div>
+                        <div class="mt-2 text-muted small">Awaiting consultation</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Appointments Table -->
+            <div class="hms-table-card">
+                <div class="hms-table-header">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-clock-history me-2 text-teal"></i> Recent Appointments for Dr. {{ doctor.user.last_name|default:doctor.user.username }}
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hms-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Patient</th>
+                                <th>Patient ID</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in recent_appointments %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        {{ appt.appointment_date|date:"M d, Y" }}
+                                        <small class="text-muted d-block">{{ appt.appointment_time|time:"H:i" }}</small>
+                                    </td>
+                                    <td class="fw-bold">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ appt.patient.patient_id }}</span></td>
+                                    <td>{{ appt.reason_for_visit }}</td>
+                                    <td>
+                                        {% if appt.status == 'APPROVED' %}
+                                            <span class="badge badge-status-approved">Approved</span>
+                                        {% elif appt.status == 'PENDING' %}
+                                            <span class="badge badge-status-pending">Pending</span>
+                                        {% elif appt.status == 'COMPLETED' %}
+                                            <span class="badge badge-status-completed">Completed</span>
+                                        {% else %}
+                                            <span class="badge badge-status-cancelled">{{ appt.status|title }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        No appointments booked with Dr. {{ doctor.user.last_name|default:doctor.user.username }} yet.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

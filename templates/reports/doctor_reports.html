@@ -1,0 +1,220 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Doctor Performance & Workload Analytics - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Doctor Clinical Performance{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Top Bar & Breadcrumb -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}" class="text-teal text-decoration-none">Analytics Center</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Doctor Performance</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">
+                <i class="bi bi-heart-pulse text-teal me-2"></i> Physician Clinical Workload & Performance
+            </h4>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'export_doctors_csv' %}?preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&doctor={{ selected_doctor }}&department={{ selected_dept }}"
+               class="btn btn-outline-success btn-sm px-3 fw-semibold">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+            </a>
+            <a href="{% url 'reports_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Reports Center
+            </a>
+        </div>
+    </div>
+
+    <!-- Reusable Date Range Filter Card -->
+    {% include 'reports/includes/date_filter_card.html' %}
+
+    <!-- Secondary Doctor & Department Filters -->
+    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Hidden inputs to preserve date filters -->
+            <input type="hidden" name="preset" value="{{ date_filter.preset }}">
+            {% if date_filter.start_date_str %}<input type="hidden" name="start_date" value="{{ date_filter.start_date_str }}">{% endif %}
+            {% if date_filter.end_date_str %}<input type="hidden" name="end_date" value="{{ date_filter.end_date_str }}">{% endif %}
+
+            <div class="col-md-5">
+                <select name="doctor" class="form-select form-select-sm">
+                    <option value="">All Medical Specialists</option>
+                    {% for doc in all_doctors %}
+                        <option value="{{ doc.pk }}" {% if selected_doctor|slugify == doc.pk|slugify %}selected{% endif %}>
+                            Dr. {{ doc.user.get_full_name|default:doc.user.username }} ({{ doc.specialization }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <select name="department" class="form-select form-select-sm">
+                    <option value="">All Clinical Departments</option>
+                    {% for dept in all_departments %}
+                        <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>
+                            {{ dept }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy text-white btn-sm flex-grow-1" style="background-color: var(--hms-navy);">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if selected_doctor or selected_dept %}
+                    <a href="?preset={{ date_filter.preset }}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Doctor Consultation Comparison Bar Chart -->
+    <div class="chart-card mb-4">
+        <div class="chart-card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="chart-card-title text-navy">
+                    <i class="bi bi-bar-chart-fill text-teal me-2"></i> Comparative Physician Consultation Distribution
+                </h6>
+                <small class="text-muted">Completed (Green), Pending (Yellow), and Cancelled/Rejected (Red) consultations per specialist</small>
+            </div>
+        </div>
+        <div style="height: 300px;">
+            <canvas id="doctorComparisonChart"
+                    data-names='{{ chart_doc_names_json|safe }}'
+                    data-completed='{{ chart_completed_json|safe }}'
+                    data-pending='{{ chart_pending_json|safe }}'
+                    data-cancelled='{{ chart_cancelled_json|safe }}'>
+            </canvas>
+        </div>
+    </div>
+
+    <!-- Doctor Performance Ledger Table -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white mb-4">
+        <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-navy mb-0">
+                <i class="bi bi-clipboard2-pulse text-teal me-1"></i> Physician Clinical Workload Ledger
+            </h6>
+            <span class="badge bg-secondary-subtle text-secondary">{{ doctor_report_data|length }} Doctors Evaluated</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Doctor & Specialty</th>
+                        <th>Department</th>
+                        <th class="text-center">Total Volume</th>
+                        <th class="text-center">Completed</th>
+                        <th class="text-center">Pending</th>
+                        <th class="text-center">Cancelled / Rejected</th>
+                        <th style="min-width: 140px;">Completion Rate</th>
+                        <th class="text-end pe-4">Consultation Fee & Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in doctor_report_data %}
+                        <tr>
+                            <td class="ps-4">
+                                <a href="{% url 'doctor_detail' pk=item.doctor.pk %}" class="fw-bold text-navy text-decoration-none">
+                                    {{ item.full_name }}
+                                </a>
+                                <div class="text-muted small">{{ item.specialization }} &bull; ID: {{ item.doctor.doctor_id }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-navy border">{{ item.department }}</span>
+                            </td>
+                            <td class="text-center fw-bold text-navy">{{ item.total }}</td>
+                            <td class="text-center fw-semibold text-success">{{ item.completed }}</td>
+                            <td class="text-center fw-semibold text-warning">{{ item.pending }}</td>
+                            <td class="text-center fw-semibold text-danger">{{ item.cancelled }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar {% if item.completion_rate >= 80 %}bg-success{% elif item.completion_rate >= 50 %}bg-warning{% else %}bg-secondary{% endif %}"
+                                             role="progressbar" style="width: {{ item.completion_rate }}%;" aria-valuenow="{{ item.completion_rate }}" aria-valuemin="0" aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                    <span class="small fw-semibold text-navy">{{ item.completion_rate }}%</span>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="fw-bold text-navy">₹{{ item.revenue|floatformat:2 }}</div>
+                                <div class="text-muted small">₹{{ item.fee }} / visit</div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
+                                No doctor performance records found matching the specified filters.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-light py-2 px-4 small text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            <em>Methodology:</em> Completion Rate is calculated as <code>(Completed Consultations / Total Scheduled) &times; 100</code>. Estimated Revenue is calculated as <code>Completed Consultations &times; Consultation Fee</code>.
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!window.Chart) return;
+
+        const chartCanvas = document.getElementById('doctorComparisonChart');
+        if (chartCanvas) {
+            const names = JSON.parse(chartCanvas.getAttribute('data-names') || '[]');
+            const completed = JSON.parse(chartCanvas.getAttribute('data-completed') || '[]');
+            const pending = JSON.parse(chartCanvas.getAttribute('data-pending') || '[]');
+            const cancelled = JSON.parse(chartCanvas.getAttribute('data-cancelled') || '[]');
+
+            new Chart(chartCanvas, {
+                type: 'bar',
+                data: {
+                    labels: names,
+                    datasets: [
+                        {
+                            label: 'Completed',
+                            data: completed,
+                            backgroundColor: '#198754',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Pending',
+                            data: pending,
+                            backgroundColor: '#ffc107',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Cancelled / Rejected',
+                            data: cancelled,
+                            backgroundColor: '#dc3545',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

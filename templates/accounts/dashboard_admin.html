@@ -1,0 +1,361 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Administrator Dashboard - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Hospital Administration Overview{% endblock %}
+
+{% block dashboard_content %}
+<!-- Main Overview Section -->
+<div id="admin-overview" class="dashboard-section">
+    <!-- Top Greeting Banner -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">
+                Executive Control Dashboard
+            </h4>
+            <p class="text-muted small mb-0">
+                Live metrics from hospital database. Signed in as <strong>{{ user.get_full_name|default:user.username }}</strong>.
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="/admin/" target="_blank" class="btn btn-navy btn-sm px-3 shadow-sm text-white" style="background-color: var(--hms-navy);">
+                <i class="bi bi-shield-lock me-1"></i> Open Django Admin Console
+            </a>
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-box-arrow-right me-1"></i> Logout
+            </a>
+        </div>
+    </div>
+
+    <!-- 7 Key Metric Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Doctors -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card stat-card-border-primary">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ total_doctors }}</div>
+                        <div class="stat-label">Total Doctors</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <a href="{% url 'doctor_list' %}" class="text-decoration-none text-primary fw-semibold">
+                        View all staff <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Total Patients -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card stat-card-border-teal">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ total_patients }}</div>
+                        <div class="stat-label">Total Patients</div>
+                    </div>
+                    <div class="stat-icon-box bg-info-subtle text-teal">
+                        <i class="bi bi-person-lines-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <a href="{% url 'patient_list' %}" class="text-decoration-none text-teal fw-semibold">
+                        Patient directory <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Total Appointments -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card stat-card-border-navy">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ total_appointments }}</div>
+                        <div class="stat-label">Total Appointments</div>
+                    </div>
+                    <div class="stat-icon-box bg-secondary-subtle text-navy">
+                        <i class="bi bi-calendar-check-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <span class="text-success fw-semibold"><i class="bi bi-clock-history me-1"></i> Lifetime</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Today's Appointments -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card stat-card-border-success">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number">{{ today_appointments }}</div>
+                        <div class="stat-label">Today's Visits</div>
+                    </div>
+                    <div class="stat-icon-box bg-success-subtle text-success">
+                        <i class="bi bi-calendar-day-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <span>Scheduled for today</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Pending Appointments -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-border-warning">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">{{ pending_appointments }}</div>
+                        <div class="stat-label">Pending Approvals</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <span>Awaiting doctor/admin review</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Total Revenue -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-border-teal">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-teal">₹{{ total_revenue|floatformat:2 }}</div>
+                        <div class="stat-label">Settled Revenue</div>
+                    </div>
+                    <div class="stat-icon-box bg-info-subtle text-teal">
+                        <i class="bi bi-currency-rupee"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <span>From verified successful payments</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Low Stock Medicines -->
+        <div class="col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-border-danger">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-danger">{{ low_stock_medicines }}</div>
+                        <div class="stat-label">Low Stock Medicines</div>
+                    </div>
+                    <div class="stat-icon-box bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-3 small text-muted">
+                    <a href="{% url 'medicine_list' %}?status=low" class="text-decoration-none text-danger fw-semibold">
+                        Restock pharmacy inventory <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <h6 class="chart-card-title">
+                            <i class="bi bi-bar-chart-fill me-2 text-teal"></i> Monthly Appointment Trends
+                        </h6>
+                        <small class="text-muted">Booking volume over the past 6 months</small>
+                    </div>
+                </div>
+                <div style="height: 270px;">
+                    <canvas id="monthlyAppointmentsChart"
+                            data-labels="{{ chart_labels_json }}"
+                            data-values="{{ appointments_data_json }}">
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="chart-card">
+                <div class="chart-card-header">
+                    <div>
+                        <h6 class="chart-card-title">
+                            <i class="bi bi-graph-up-arrow me-2 text-primary"></i> Monthly Revenue (₹)
+                        </h6>
+                        <small class="text-muted">Total payments collected over the past 6 months</small>
+                    </div>
+                </div>
+                <div style="height: 270px;">
+                    <canvas id="monthlyRevenueChart"
+                            data-labels="{{ chart_labels_json }}"
+                            data-values="{{ revenue_data_json }}">
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Action Links -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-4 bg-white">
+        <h6 class="fw-bold text-navy mb-3">
+            <i class="bi bi-lightning-charge-fill me-1 text-warning"></i> Quick Action Shortcuts
+        </h6>
+        <div class="row g-3">
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="{% url 'doctor_create' %}" class="quick-action-btn">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span>Add Doctor</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="{% url 'patient_list' %}" class="quick-action-btn">
+                    <i class="bi bi-person-badge"></i>
+                    <span>Manage Patients</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="/admin/appointments/appointment/add/" target="_blank" class="quick-action-btn">
+                    <i class="bi bi-calendar-plus"></i>
+                    <span>New Booking</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="{% url 'medicine_create' %}" class="quick-action-btn">
+                    <i class="bi bi-capsule-pill"></i>
+                    <span>Add Medicine</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="{% url 'bill_create' %}" class="quick-action-btn">
+                    <i class="bi bi-receipt"></i>
+                    <span>Create Bill</span>
+                </a>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <a href="/admin/accounts/customuser/" target="_blank" class="quick-action-btn">
+                    <i class="bi bi-shield-check"></i>
+                    <span>User Roles</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Appointments Table -->
+    <div class="hms-table-card mb-4">
+        <div class="hms-table-header">
+            <div>
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-clock-history me-2 text-teal"></i> Recent Appointments
+                </h6>
+                <small class="text-muted">Latest bookings processed across clinical departments</small>
+            </div>
+            <a href="/admin/appointments/appointment/" target="_blank" class="btn btn-outline-primary btn-sm">
+                View All in Database
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date & Time</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in recent_appointments %}
+                        <tr>
+                            <td class="fw-semibold">#{{ appt.id }}</td>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</div>
+                                <small class="text-muted">{{ appt.patient.patient_id }}</small>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-primary">Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</div>
+                                <small class="text-muted">{{ appt.doctor.specialization }}</small>
+                            </td>
+                            <td>
+                                <div><i class="bi bi-calendar-event me-1 text-muted"></i> {{ appt.appointment_date|date:"M d, Y" }}</div>
+                                <small class="text-muted"><i class="bi bi-clock me-1"></i> {{ appt.appointment_time|time:"H:i" }}</small>
+                            </td>
+                            <td class="text-truncate" style="max-width: 180px;" title="{{ appt.reason_for_visit }}">
+                                {{ appt.reason_for_visit }}
+                            </td>
+                            <td>
+                                {% if appt.status == 'APPROVED' %}
+                                    <span class="badge badge-status-approved">Approved</span>
+                                {% elif appt.status == 'PENDING' %}
+                                    <span class="badge badge-status-pending">Pending</span>
+                                {% elif appt.status == 'COMPLETED' %}
+                                    <span class="badge badge-status-completed">Completed</span>
+                                {% else %}
+                                    <span class="badge badge-status-cancelled">{{ appt.status|title }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="/admin/appointments/appointment/{{ appt.id }}/change/" target="_blank" class="btn btn-sm btn-light border" title="Edit in Admin">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                <i class="bi bi-calendar-x fs-3 d-block mb-2"></i>
+                                No appointments recorded in database yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Dedicated In-Page Reports Section (Toggled by Sidebar "Reports" Link) -->
+<div id="admin-reports" class="dashboard-section d-none">
+    <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-navy mb-3">
+            <i class="bi bi-file-earmark-bar-graph me-2 text-teal"></i> Hospital Analytics & Reports
+        </h5>
+        <p class="text-muted">
+            Export summaries and view executive department health indicators.
+        </p>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 border rounded-3 bg-light">
+                    <h6 class="fw-bold text-primary">Doctor Utilization</h6>
+                    <p class="small text-muted mb-2">Active medical staff available for consultation.</p>
+                    <div class="h4 fw-bold text-dark">{{ total_doctors }} Active</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded-3 bg-light">
+                    <h6 class="fw-bold text-success">Registered Patients</h6>
+                    <p class="small text-muted mb-2">Active patients receiving care.</p>
+                    <div class="h4 fw-bold text-dark">{{ total_patients }} Profiles</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 border rounded-3 bg-light">
+                    <h6 class="fw-bold text-teal">Financial Inflow</h6>
+                    <p class="small text-muted mb-2">Total settled revenue from billing.</p>
+                    <div class="h4 fw-bold text-teal">₹{{ total_revenue|floatformat:2 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

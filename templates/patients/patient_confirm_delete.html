@@ -1,0 +1,77 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Deactivate or Delete Patient - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Patient Record Management{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-4">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white text-center">
+            <div class="mb-3">
+                {% if has_history %}
+                    <span class="rounded-circle bg-warning-subtle text-warning d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </span>
+                {% else %}
+                    <span class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2.5rem;">
+                        <i class="bi bi-trash"></i>
+                    </span>
+                {% endif %}
+            </div>
+
+            <h4 class="fw-bold text-navy mb-2">
+                {% if has_history %}
+                    Safe Deactivation Required
+                {% else %}
+                    Confirm Patient Removal
+                {% endif %}
+            </h4>
+
+            <p class="text-muted mb-4">
+                You are managing the record of <strong>{{ patient.user.get_full_name|default:patient.user.username }}</strong> ({{ patient.patient_id }}).
+            </p>
+
+            {% if has_history %}
+                <div class="alert alert-warning text-start border-0 rounded-3 mb-4 small">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    <strong>Medical History Protected:</strong> This patient has <strong>{{ appointments_count }}</strong> appointment(s), <strong>{{ prescriptions_count }}</strong> prescription(s), and <strong>{{ bills_count }}</strong> billing invoice(s) recorded in the database.
+                    Permanent deletion is prevented to protect medical history integrity, billing records, and audit compliance. Deactivating the account will revoke login access safely while preserving all historical clinical data.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-warning px-4 shadow-sm text-dark fw-semibold">
+                            <i class="bi bi-pause-circle me-1"></i> Safely Deactivate Patient
+                        </button>
+                    </div>
+                </form>
+            {% else %}
+                <p class="text-danger small mb-4">
+                    This patient has no clinical history, appointments, or billing records. You may deactivate or permanently delete this record.
+                </p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-outline-secondary px-3">
+                            Cancel
+                        </a>
+                        <button type="submit" name="action" value="deactivate" class="btn btn-warning px-3 text-dark fw-semibold">
+                            <i class="bi bi-pause-circle me-1"></i> Deactivate
+                        </button>
+                        <button type="submit" name="action" value="delete" class="btn btn-danger px-3 shadow-sm">
+                            <i class="bi bi-trash me-1"></i> Delete Permanently
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

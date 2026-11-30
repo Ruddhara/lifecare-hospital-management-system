@@ -1,0 +1,114 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Reschedule Appointment #APT-{{ appointment.id|stringformat:"05d" }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Reschedule Consultation{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'admin_appointment_list' %}" class="text-teal text-decoration-none">Appointments</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'appointment_detail' appointment.pk %}" class="text-teal text-decoration-none">#APT-{{ appointment.id|stringformat:"05d" }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Reschedule Slot</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">Reschedule Consultation Slot</h4>
+        </div>
+        <div>
+            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Return to Details
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="card-header bg-navy text-white py-3">
+                    <h5 class="fw-bold mb-0 text-white">
+                        <i class="bi bi-calendar-range text-teal me-2"></i> Select New Schedule for #APT-{{ appointment.id|stringformat:"05d" }}
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Current Schedule Summary -->
+                    <div class="p-3 rounded-3 bg-light border mb-4">
+                        <h6 class="fw-bold text-navy mb-3 border-bottom pb-2">Current Booking Summary</h6>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Patient Name</span>
+                                <span class="fw-bold text-navy">{{ appointment.patient.user.get_full_name|default:appointment.patient.user.username }}</span>
+                                <span class="d-block small text-muted">ID: {{ appointment.patient.patient_id }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Consulting Doctor</span>
+                                <span class="fw-bold text-navy">Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}</span>
+                                <span class="d-block small text-teal">{{ appointment.doctor.specialization }} ({{ appointment.doctor.department }})</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Current Date</span>
+                                <span class="fw-semibold text-navy">{{ appointment.appointment_date|date:"l, F d, Y" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Current Time Slot</span>
+                                <span class="fw-semibold text-navy">{{ appointment.appointment_time|time:"h:i A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger mb-3">
+                                {{ form.non_field_errors|join:", " }}
+                            </div>
+                        {% endif %}
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label for="{{ form.appointment_date.id_for_label }}" class="form-label fw-bold text-navy">
+                                    New Consultation Date <span class="text-danger">*</span>
+                                </label>
+                                {{ form.appointment_date }}
+                                {% if form.appointment_date.errors %}
+                                    <div class="invalid-feedback d-block mt-1">
+                                        {{ form.appointment_date.errors|join:", " }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">Consultation cannot be scheduled in the past.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="{{ form.appointment_time.id_for_label }}" class="form-label fw-bold text-navy">
+                                    New Available Time Slot <span class="text-danger">*</span>
+                                </label>
+                                {{ form.appointment_time }}
+                                {% if form.appointment_time.errors %}
+                                    <div class="invalid-feedback d-block mt-1">
+                                        {{ form.appointment_time.errors|join:", " }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">Hospital operational hours: 09:00 AM - 05:00 PM.</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-navy text-white px-4 fw-semibold" style="background-color: var(--hms-navy);">
+                                <i class="bi bi-calendar-check me-1"></i> Update Schedule
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,477 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Patient Portal - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Patient Healthcare Portal{% endblock %}
+
+{% block dashboard_content %}
+{% if not has_profile %}
+    <!-- Graceful Handling for Users Without Patient Profile -->
+    <div class="alert alert-warning shadow-sm p-4 rounded-3 mb-4">
+        <div class="d-flex">
+            <div class="fs-1 text-warning me-3">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <h5 class="alert-heading fw-bold">Patient Profile Incomplete</h5>
+                <p class="mb-2">
+                    Your account is registered as <strong>PATIENT</strong>, but your clinical record has not been linked yet.
+                </p>
+                <p class="mb-0 text-muted small">
+                    Please visit the hospital reception or contact support to generate your Patient ID.
+                </p>
+            </div>
+        </div>
+    </div>
+{% else %}
+
+    <!-- 1. PATIENT OVERVIEW SECTION -->
+    <div id="patient-overview" class="dashboard-section">
+        <!-- Banner -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <div>
+                <span class="badge badge-teal px-3 py-1 rounded-pill mb-1">
+                    <i class="bi bi-person-badge me-1"></i> Patient ID: {{ patient.patient_id }}
+                </span>
+                <h4 class="fw-bold text-navy mb-1">
+                    Hello, {{ user.get_full_name|default:user.username }}
+                </h4>
+                <p class="text-muted small mb-0">
+                    Welcome to your personal health record portal. Keep track of your consultations and medicines.
+                </p>
+            </div>
+            <div class="mt-3 mt-md-0 d-flex gap-2">
+                <button type="button" class="btn btn-teal btn-sm shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#quickBookingModal">
+                    <i class="bi bi-calendar-plus me-1"></i> Book Appointment
+                </button>
+                <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-primary">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-primary">{{ upcoming_appointments_count }}</div>
+                            <div class="stat-label">Upcoming Visits</div>
+                        </div>
+                        <div class="stat-icon-box bg-primary-subtle text-primary">
+                            <i class="bi bi-calendar2-check"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Scheduled consultations</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-teal">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-teal">{{ total_appointments_count }}</div>
+                            <div class="stat-label">Total Visits</div>
+                        </div>
+                        <div class="stat-icon-box bg-info-subtle text-teal">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Consultations history</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-navy">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-navy">{{ recent_prescriptions.count }}</div>
+                            <div class="stat-label">Prescriptions</div>
+                        </div>
+                        <div class="stat-icon-box bg-secondary-subtle text-navy">
+                            <i class="bi bi-file-earmark-medical"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Digital prescriptions</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-{% if outstanding_balance > 0 %}danger{% else %}success{% endif %}">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number {% if outstanding_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                ₹{{ outstanding_balance|floatformat:2 }}
+                            </div>
+                            <div class="stat-label">Outstanding Due</div>
+                        </div>
+                        <div class="stat-icon-box bg-{% if outstanding_balance > 0 %}danger{% else %}success{% endif %}-subtle text-{% if outstanding_balance > 0 %}danger{% else %}success{% endif %}">
+                            <i class="bi bi-receipt"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>{% if outstanding_balance > 0 %}Pending invoice payment{% else %}All invoices cleared{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Consultations Card -->
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <div>
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-calendar-event me-2 text-teal"></i> Upcoming Scheduled Appointments
+                    </h6>
+                    <small class="text-muted">Your scheduled visits with consulting specialists</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#quickBookingModal">
+                    <i class="bi bi-plus me-1"></i> New Booking
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Doctor</th>
+                            <th>Specialization</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in upcoming_appointments %}
+                            <tr>
+                                <td class="fw-semibold">
+                                    <i class="bi bi-calendar-check me-1 text-teal"></i> {{ appt.appointment_date|date:"M d, Y" }}
+                                    <span class="text-muted small">({{ appt.appointment_time|time:"H:i" }})</span>
+                                </td>
+                                <td class="fw-semibold text-primary">Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+                                <td>{{ appt.doctor.specialization }}</td>
+                                <td>{{ appt.reason_for_visit }}</td>
+                                <td>
+                                    {% if appt.status == 'APPROVED' %}
+                                        <span class="badge badge-status-approved">Approved</span>
+                                    {% elif appt.status == 'PENDING' %}
+                                        <span class="badge badge-status-pending">Pending</span>
+                                    {% else %}
+                                        <span class="badge badge-status-completed">{{ appt.status|title }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="bi bi-calendar2-plus fs-3 d-block mb-1 text-teal"></i>
+                                    You have no upcoming appointments. Need medical advice? Click <strong>"Book Appointment"</strong> above.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. BOOK APPOINTMENT SECTION (Toggled by Sidebar) -->
+    <div id="patient-book" class="dashboard-section d-none">
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+            <h5 class="fw-bold text-navy mb-3">
+                <i class="bi bi-calendar-plus me-2 text-teal"></i> Available Medical Specialists
+            </h5>
+            <p class="text-muted small mb-4">Choose a specialist to schedule your hospital consultation.</p>
+
+            <div class="row g-3">
+                {% for doc in available_doctors %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card border h-100 p-3 rounded-3 shadow-none hover-shadow">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="sidebar-profile-avatar me-2" style="width: 38px; height: 38px; font-size: 0.95rem;">
+                                    {{ doc.user.first_name|default:doc.user.username|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark">Dr. {{ doc.user.get_full_name|default:doc.user.username }}</div>
+                                    <small class="text-muted">{{ doc.specialization }}</small>
+                                </div>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <div>Department: <strong>{{ doc.department }}</strong></div>
+                                <div>Consultation Fee: <strong class="text-success">₹{{ doc.consultation_fee }}</strong></div>
+                            </div>
+                            <button type="button" class="btn btn-outline-primary btn-sm mt-auto" data-bs-toggle="modal" data-bs-target="#quickBookingModal">
+                                Request Slot
+                            </button>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12 text-center py-4 text-muted">
+                        No doctors currently marked available. Please check back shortly.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MY APPOINTMENTS SECTION -->
+    <div id="patient-appointments" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-calendar2-heart me-2 text-primary"></i> Complete Appointment History
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Consulting Doctor</th>
+                            <th>Symptoms</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in appointment_history %}
+                            <tr>
+                                <td class="fw-semibold">{{ appt.appointment_date|date:"M d, Y" }}</td>
+                                <td>{{ appt.appointment_time|time:"H:i" }}</td>
+                                <td>Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+                                <td>{{ appt.reason_for_visit }}</td>
+                                <td><span class="badge badge-status-approved">{{ appt.status|title }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No appointments found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MY PRESCRIPTIONS SECTION -->
+    <div id="patient-prescriptions" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-file-medical me-2 text-teal"></i> Electronic Prescriptions
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Prescription #</th>
+                            <th>Doctor</th>
+                            <th>Date</th>
+                            <th>Diagnosis</th>
+                            <th>Prescribed Medication</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rx in recent_prescriptions %}
+                            <tr>
+                                <td class="fw-bold text-teal">#{{ rx.id }}</td>
+                                <td>Dr. {{ rx.doctor.user.get_full_name|default:rx.doctor.user.username }}</td>
+                                <td>{{ rx.prescription_date|date:"M d, Y" }}</td>
+                                <td>{{ rx.diagnosis }}</td>
+                                <td>
+                                    {% for item in rx.items.all %}
+                                        <div class="small fw-semibold text-dark">
+                                            • {{ item.medicine.name }} — {{ item.dosage }} ({{ item.frequency }} for {{ item.duration }})
+                                        </div>
+                                    {% empty %}
+                                        <span class="text-muted small">No medicines</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No prescriptions issued yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MEDICAL HISTORY SECTION -->
+    <div id="patient-medical-history" class="dashboard-section d-none">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+                    <h5 class="fw-bold text-navy mb-3">
+                        <i class="bi bi-journal-medical me-2 text-danger"></i> Clinical Medical History
+                    </h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <small class="text-muted d-block">Blood Group</small>
+                                <strong class="fs-4 text-danger">{{ patient.blood_group }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <small class="text-muted d-block">Current Age</small>
+                                <strong class="fs-4 text-dark">{{ patient.age|default:"—" }} yrs</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 bg-light rounded-3 text-center">
+                                <small class="text-muted d-block">Emergency Phone</small>
+                                <strong class="fs-5 text-dark">{{ patient.emergency_contact }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-2">Past Conditions & Notes</h6>
+                    <div class="p-3 bg-light rounded-3 text-muted">
+                        {{ patient.medical_history|default:"No chronic medical conditions, known drug allergies, or past surgeries recorded." }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. MY BILLS SECTION -->
+    <div id="patient-bills" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-receipt-cutoff me-2 text-primary"></i> Billing & Receipts
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Date</th>
+                            <th>Consultation</th>
+                            <th>Pharmacy</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bill in my_bills %}
+                            <tr>
+                                <td class="fw-bold">{{ bill.bill_number }}</td>
+                                <td>{{ bill.created_at|date:"M d, Y" }}</td>
+                                <td>₹{{ bill.consultation_fee }}</td>
+                                <td>₹{{ bill.medicine_charges }}</td>
+                                <td class="fw-bold text-dark">₹{{ bill.total_amount }}</td>
+                                <td>
+                                    {% if bill.payment_status == 'PAID' %}
+                                        <span class="badge bg-success">Paid</span>
+                                    {% elif bill.payment_status == 'PARTIAL' %}
+                                        <span class="badge bg-warning text-dark">Partial</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No billing invoices recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. MY PROFILE SECTION -->
+    <div id="patient-profile" class="dashboard-section d-none">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                    <div class="d-flex align-items-center mb-4">
+                        {% if patient.profile_image %}
+                            <img src="{{ patient.profile_image.url }}" alt="{{ user.username }}" class="rounded-circle img-thumbnail me-3" style="width: 90px; height: 90px; object-fit: cover;">
+                        {% else %}
+                            <div class="sidebar-profile-avatar me-3" style="width: 75px; height: 75px; font-size: 1.8rem;">
+                                {{ user.first_name|default:user.username|slice:":1"|upper }}
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h4 class="fw-bold mb-1">{{ user.get_full_name|default:user.username }}</h4>
+                            <p class="text-muted mb-0">{{ user.email }}</p>
+                            <span class="badge bg-teal mt-1">Patient ID: {{ patient.patient_id }}</span>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small">Date of Birth</label>
+                            <div class="fw-semibold text-dark">{{ patient.date_of_birth|date:"F d, Y" }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Gender</label>
+                            <div class="fw-semibold text-dark">{{ patient.gender }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Primary Phone</label>
+                            <div class="fw-semibold text-dark">{{ patient.phone_number }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Emergency Contact</label>
+                            <div class="fw-semibold text-dark">{{ patient.emergency_contact }}</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-muted small">Residential Address</label>
+                            <div class="fw-semibold text-dark">{{ patient.address|default:"Not specified" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Booking Modal -->
+    <div class="modal fade" id="quickBookingModal" tabindex="-1" aria-labelledby="quickBookingModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-bottom bg-light">
+                    <h5 class="modal-title fw-bold text-navy" id="quickBookingModalLabel">
+                        <i class="bi bi-calendar-plus me-2 text-teal"></i> Schedule Appointment
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">
+                        Our full booking and slot-selection module will be enabled in Phase 5. For now, please consult available doctors below or contact the desk at <strong>(555) 123-4567</strong>.
+                    </p>
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for doc in available_doctors|slice:":4" %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong class="text-dark">Dr. {{ doc.user.get_full_name|default:doc.user.username }}</strong>
+                                    <div class="text-muted small">{{ doc.specialization }} ({{ doc.department }})</div>
+                                </div>
+                                <span class="badge bg-success-subtle text-success">Fee: ₹{{ doc.consultation_fee }}</span>
+                            </li>
+                        {% empty %}
+                            <li class="list-group-item px-0 text-muted small">Doctors will be listed here.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endif %}
+{% endblock %}

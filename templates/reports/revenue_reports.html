@@ -1,0 +1,385 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Revenue & Financial Analytics - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Revenue & Billing Analytics{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Top Bar & Breadcrumb -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}" class="text-teal text-decoration-none">Analytics Center</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Revenue Reports</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">
+                <i class="bi bi-cash-stack text-success me-2"></i> Revenue Intelligence & Financial Audit
+            </h4>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'export_revenue_csv' %}?preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&method={{ selected_method }}&status={{ selected_status }}"
+               class="btn btn-outline-success btn-sm px-3 fw-semibold">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export to CSV
+            </a>
+            <a href="{% url 'reports_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Reports Center
+            </a>
+        </div>
+    </div>
+
+    <!-- Reusable Date Range Filter Card -->
+    {% include 'reports/includes/date_filter_card.html' %}
+
+    <!-- Financial KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Total Invoiced / Billed -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">₹{{ total_billed }}</div>
+                        <div class="stat-label">Total Invoiced Gross</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary"><i class="bi bi-receipt"></i></div>
+                </div>
+                <div class="mt-2 small text-muted">Total fees billed in selected period</div>
+            </div>
+        </div>
+
+        <!-- Total Revenue Collected -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-success">₹{{ total_collected }}</div>
+                        <div class="stat-label">Net Revenue Collected</div>
+                    </div>
+                    <div class="stat-icon-box bg-success-subtle text-success"><i class="bi bi-cash-coin"></i></div>
+                </div>
+                <div class="mt-2 small text-muted">Cleared & verified payment receipts</div>
+            </div>
+        </div>
+
+        <!-- Outstanding Balance Due -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card {% if outstanding_balance > 0 %}stat-card-border-warning{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">₹{{ outstanding_balance }}</div>
+                        <div class="stat-label">Outstanding Balance</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+                </div>
+                <div class="mt-2 small text-muted">Receivables pending patient collection</div>
+            </div>
+        </div>
+
+        <!-- Total Transactions -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-teal" style="color: var(--hms-teal) !important;">{{ total_transactions_count }}</div>
+                        <div class="stat-label">Settled Transactions</div>
+                    </div>
+                    <div class="stat-icon-box" style="background-color: rgba(0,168,150,0.12); color: var(--hms-teal);"><i class="bi bi-check2-all"></i></div>
+                </div>
+                <div class="mt-2 small text-muted">Individual payment vouchers cleared</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settlement Status Quick Indicators -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+            <i class="bi bi-check-circle me-1"></i> Fully Paid Invoices: <strong>{{ paid_invoices_count }}</strong>
+        </span>
+        <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">
+            <i class="bi bi-pie-chart me-1"></i> Partially Paid Invoices: <strong>{{ partial_invoices_count }}</strong>
+        </span>
+        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">
+            <i class="bi bi-clock-history me-1"></i> Pending Invoices: <strong>{{ pending_invoices_count }}</strong>
+        </span>
+    </div>
+
+    <!-- Charts Row: Monthly Revenue Trend + Status Doughnut + Payment Methods -->
+    <div class="row g-4 mb-4">
+        <!-- Monthly Revenue Trend (Line) -->
+        <div class="col-lg-5">
+            <div class="chart-card h-100">
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title text-navy"><i class="bi bi-graph-up text-success me-2"></i> 6-Month Revenue Inflow</h6>
+                    <small class="text-muted">Collections trend across the past 6 months</small>
+                </div>
+                <div style="height: 250px;">
+                    <canvas id="monthlyRevTrendChart"
+                            data-labels='{{ months_labels_json|safe }}'
+                            data-values='{{ revenue_series_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Status Distribution (Doughnut) -->
+        <div class="col-lg-3">
+            <div class="chart-card h-100">
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title text-navy"><i class="bi bi-pie-chart text-teal me-2"></i> Invoice Settlement</h6>
+                    <small class="text-muted">Paid vs Partial vs Pending</small>
+                </div>
+                <div style="height: 250px;" class="d-flex align-items-center justify-content-center">
+                    <canvas id="invoiceStatusDoughnut"
+                            data-labels='{{ bill_status_labels_json|safe }}'
+                            data-values='{{ bill_status_values_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Method Distribution (Bar/Pie) -->
+        <div class="col-lg-4">
+            <div class="chart-card h-100">
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title text-navy"><i class="bi bi-wallet2 text-primary me-2"></i> Payment Channels (₹)</h6>
+                    <small class="text-muted">Revenue by Cash, Card, UPI, Net Banking</small>
+                </div>
+                <div style="height: 250px;">
+                    <canvas id="paymentMethodsBarChart"
+                            data-labels='{{ method_labels_json|safe }}'
+                            data-values='{{ method_values_json|safe }}'>
+                    </canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Secondary Payment Channel & Status Filters -->
+    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Hidden inputs to preserve date filters -->
+            <input type="hidden" name="preset" value="{{ date_filter.preset }}">
+            {% if date_filter.start_date_str %}<input type="hidden" name="start_date" value="{{ date_filter.start_date_str }}">{% endif %}
+            {% if date_filter.end_date_str %}<input type="hidden" name="end_date" value="{{ date_filter.end_date_str }}">{% endif %}
+
+            <div class="col-md-5">
+                <select name="method" class="form-select form-select-sm">
+                    <option value="">All Payment Channels</option>
+                    {% for key, label in method_choices %}
+                        <option value="{{ key }}" {% if selected_method == key %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Invoice Statuses</option>
+                    <option value="PAID" {% if selected_status == 'PAID' %}selected{% endif %}>Paid</option>
+                    <option value="PARTIAL" {% if selected_status == 'PARTIAL' %}selected{% endif %}>Partial</option>
+                    <option value="PENDING" {% if selected_status == 'PENDING' %}selected{% endif %}>Pending</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy text-white btn-sm flex-grow-1" style="background-color: var(--hms-navy);">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if selected_method or selected_status %}
+                    <a href="?preset={{ date_filter.preset }}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Settled Payment Transactions Ledger Table -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white mb-4">
+        <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-navy mb-0">
+                <i class="bi bi-clock-history text-teal me-1"></i> Settled Revenue Receipts Ledger
+            </h6>
+            <span class="badge bg-secondary-subtle text-secondary">{{ total_transactions_count }} Payments in Scope</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Receipt Ref</th>
+                        <th>Invoice Number</th>
+                        <th>Patient Details</th>
+                        <th>Date & Time</th>
+                        <th>Payment Method</th>
+                        <th class="text-end">Amount Paid (INR)</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end pe-4">Receipt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pay in payments %}
+                        <tr>
+                            <td class="ps-4 fw-bold text-navy">
+                                #{{ pay.transaction_reference }}
+                            </td>
+                            <td>
+                                <a href="{% url 'bill_detail' pk=pay.bill.pk %}" class="fw-semibold text-teal text-decoration-none">
+                                    #{{ pay.bill.bill_number }}
+                                </a>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-navy">{{ pay.bill.patient.user.get_full_name|default:pay.bill.patient.user.username }}</div>
+                                <div class="text-muted small">{{ pay.bill.patient.patient_id }}</div>
+                            </td>
+                            <td class="text-muted small">
+                                {{ pay.payment_date|date:"M d, Y" }}
+                                <div class="text-secondary small">{{ pay.payment_date|time:"h:i A" }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-navy border">{{ pay.get_payment_method_display }}</span>
+                            </td>
+                            <td class="text-end fw-bold text-success">
+                                ₹{{ pay.amount_paid }}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                    <i class="bi bi-check-circle me-1"></i> Cleared
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="{% url 'payment_receipt' pk=pay.pk %}" class="btn btn-outline-teal btn-sm" style="border-color: var(--hms-teal); color: var(--hms-teal);" title="Download Receipt">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-receipt fs-1 d-block mb-2 text-secondary"></i>
+                                No settled payment transactions found matching the selected parameters.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="card-footer bg-light py-3 d-flex flex-wrap justify-content-between align-items-center">
+                <div class="small text-muted mb-2 mb-sm-0">
+                    Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ total_transactions_count }} payments
+                </div>
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&method={{ selected_method }}&status={{ selected_status }}">Previous</a>
+                            </li>
+                        {% endif %}
+                        <li class="page-item active">
+                            <span class="page-link" style="background-color: var(--hms-navy); border-color: var(--hms-navy);">{{ page_obj.number }}</span>
+                        </li>
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&preset={{ date_filter.preset }}&start_date={{ date_filter.start_date_str }}&end_date={{ date_filter.end_date_str }}&method={{ selected_method }}&status={{ selected_status }}">Next</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!window.Chart) return;
+
+        // 1. Monthly Revenue Line Chart
+        const revCanvas = document.getElementById('monthlyRevTrendChart');
+        if (revCanvas) {
+            const labels = JSON.parse(revCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(revCanvas.getAttribute('data-values') || '[]');
+            new Chart(revCanvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Revenue (₹)',
+                        data: values,
+                        borderColor: '#198754',
+                        backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#198754',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // 2. Invoice Status Doughnut Chart
+        const statusCanvas = document.getElementById('invoiceStatusDoughnut');
+        if (statusCanvas) {
+            const labels = JSON.parse(statusCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(statusCanvas.getAttribute('data-values') || '[]');
+            new Chart(statusCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+        }
+
+        // 3. Payment Methods Bar Chart
+        const methodCanvas = document.getElementById('paymentMethodsBarChart');
+        if (methodCanvas) {
+            const labels = JSON.parse(methodCanvas.getAttribute('data-labels') || '[]');
+            const values = JSON.parse(methodCanvas.getAttribute('data-values') || '[]');
+            new Chart(methodCanvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Amount (₹)',
+                        data: values,
+                        backgroundColor: 'rgba(0, 168, 150, 0.8)',
+                        borderColor: '#00a896',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

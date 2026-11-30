@@ -1,0 +1,319 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Hospital Pharmacy Inventory - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Pharmacy Management & Drug Dispensary{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">Hospital Pharmacy & Medicine Inventory</h4>
+            <p class="text-muted small mb-0">Oversee dispensary stock levels, track batch expiration dates, manage unit pricing, and monitor prescription usage.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'medicine_create' %}" class="btn btn-teal text-white btn-sm px-3 fw-semibold shadow-sm" style="background-color: var(--hms-teal);">
+                <i class="bi bi-plus-circle me-1"></i> Add New Medicine
+            </a>
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Inventory Metric Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Total Medicines -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-navy">{{ total_medicines }}</div>
+                        <div class="stat-label">Total Medicines</div>
+                    </div>
+                    <div class="stat-icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-capsule"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">Distinct pharmaceutical products</div>
+            </div>
+        </div>
+
+        <!-- Total Stock Units -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-teal" style="color: var(--hms-teal) !important;">{{ total_stock_units }}</div>
+                        <div class="stat-label">Total Stock Units</div>
+                    </div>
+                    <div class="stat-icon-box" style="background-color: rgba(0,168,150,0.12); color: var(--hms-teal);">
+                        <i class="bi bi-boxes"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">Available dispensary doses</div>
+            </div>
+        </div>
+
+        <!-- Low Stock Warning -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card {% if low_stock_count > 0 %}stat-card-border-warning{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-warning">{{ low_stock_count }}</div>
+                        <div class="stat-label">Low Stock Warnings</div>
+                    </div>
+                    <div class="stat-icon-box bg-warning-subtle text-warning">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small">
+                    {% if low_stock_count > 0 %}
+                        <a href="?status=low" class="text-warning text-decoration-none fw-semibold">
+                            Filter low-stock items <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% else %}
+                        <span class="text-success small"><i class="bi bi-check-circle me-1"></i> Stock levels healthy</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Expired Medicines Warning -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card {% if expired_count > 0 %}stat-card-border-danger{% endif %}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-number text-danger">{{ expired_count }}</div>
+                        <div class="stat-label">Expired Batches</div>
+                    </div>
+                    <div class="stat-icon-box bg-danger-subtle text-danger">
+                        <i class="bi bi-calendar-x-fill"></i>
+                    </div>
+                </div>
+                <div class="mt-2 small">
+                    {% if expired_count > 0 %}
+                        <a href="?status=expired" class="text-danger text-decoration-none fw-semibold">
+                            Inspect expired batches <i class="bi bi-arrow-right"></i>
+                        </a>
+                    {% else %}
+                        <span class="text-success small"><i class="bi bi-shield-check me-1"></i> Zero expired batches</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Alerts for Low Stock & Expired -->
+    {% if low_stock_count > 0 or expired_count > 0 %}
+        <div class="mb-4">
+            {% if expired_count > 0 %}
+                <div class="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-2 rounded-3 shadow-sm">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-exclamation-octagon-fill fs-5 me-2"></i>
+                        <span><strong>Attention:</strong> {{ expired_count }} medicine batch{{ expired_count|pluralize:"es" }} have exceeded expiration dates and must be quarantined from dispensing.</span>
+                    </div>
+                    <a href="?status=expired" class="btn btn-sm btn-outline-danger ms-2">View Expired</a>
+                </div>
+            {% endif %}
+            {% if low_stock_count > 0 %}
+                <div class="alert alert-warning d-flex align-items-center justify-content-between py-2 px-3 mb-0 rounded-3 shadow-sm">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                        <span><strong>Reorder Alert:</strong> {{ low_stock_count }} medicine product{{ low_stock_count|pluralize }} are at or below minimum threshold levels.</span>
+                    </div>
+                    <a href="?status=low" class="btn btn-sm btn-outline-dark ms-2">View Low Stock</a>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Search & Filter Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <!-- Search Query -->
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by medicine name, batch #, manufacturer, category...">
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="col-md-3">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories_list %}
+                        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Stock Status Filter -->
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Stock Statuses</option>
+                    <option value="in_stock" {% if selected_status == 'in_stock' %}selected{% endif %}>In Stock</option>
+                    <option value="low" {% if selected_status == 'low' %}selected{% endif %}>Low Stock</option>
+                    <option value="out" {% if selected_status == 'out' %}selected{% endif %}>Out of Stock</option>
+                    <option value="expired" {% if selected_status == 'expired' %}selected{% endif %}>Expired</option>
+                </select>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-navy btn-sm w-100 text-white" style="background-color: var(--hms-navy);" title="Apply Filters">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if query or selected_category or selected_status %}
+                    <a href="{% url 'medicine_list' %}" class="btn btn-outline-secondary btn-sm" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Medicines Table Card -->
+    <div class="hms-table-card mb-4">
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Medicine Name & Category</th>
+                        <th>Manufacturer</th>
+                        <th>Batch Number</th>
+                        <th>Stock Available</th>
+                        <th>Unit Price</th>
+                        <th>Expiry Date</th>
+                        <th>Stock Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for med in medicines %}
+                        <tr {% if med.is_expired %}class="table-danger bg-opacity-10"{% elif med.quantity == 0 %}class="table-secondary bg-opacity-10"{% elif med.is_low_stock %}class="table-warning bg-opacity-10"{% endif %}>
+                            <!-- Medicine & Category -->
+                            <td>
+                                <a href="{% url 'medicine_detail' med.pk %}" class="fw-bold text-navy text-decoration-none">
+                                    {{ med.name }}
+                                </a>
+                                <small class="text-muted d-block">{{ med.category }}</small>
+                            </td>
+
+                            <!-- Manufacturer -->
+                            <td>
+                                <span class="text-dark small">{{ med.manufacturer }}</span>
+                            </td>
+
+                            <!-- Batch Number -->
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace">
+                                    {{ med.batch_number }}
+                                </span>
+                            </td>
+
+                            <!-- Quantity -->
+                            <td>
+                                <span class="fw-bold fs-6 {% if med.quantity == 0 %}text-danger{% elif med.is_low_stock %}text-warning{% else %}text-navy{% endif %}">
+                                    {{ med.quantity }}
+                                </span>
+                                <small class="text-muted d-block" style="font-size: 0.72rem;">Min: {{ med.minimum_stock_level }}</small>
+                            </td>
+
+                            <!-- Unit Price -->
+                            <td>
+                                <span class="fw-semibold text-success">₹{{ med.unit_price }}</span>
+                            </td>
+
+                            <!-- Expiry Date -->
+                            <td>
+                                <span class="small {% if med.is_expired %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                    {{ med.expiry_date|date:"M d, Y" }}
+                                </span>
+                                {% if med.is_expired %}
+                                    <span class="badge bg-danger ms-1" style="font-size: 0.65rem;">Expired</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Stock Status Badge -->
+                            <td>
+                                {% if med.is_expired %}
+                                    <span class="badge bg-danger text-white px-2 py-1">
+                                        <i class="bi bi-x-circle me-1"></i> Expired
+                                    </span>
+                                {% elif med.quantity == 0 %}
+                                    <span class="badge bg-dark text-white px-2 py-1">
+                                        <i class="bi bi-slash-circle me-1"></i> Out of Stock
+                                    </span>
+                                {% elif med.is_low_stock %}
+                                    <span class="badge bg-warning text-dark px-2 py-1">
+                                        <i class="bi bi-exclamation-triangle me-1"></i> Low Stock
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success text-white px-2 py-1">
+                                        <i class="bi bi-check-circle me-1"></i> In Stock
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'medicine_detail' med.pk %}" class="btn btn-light border text-primary" title="View Medicine Dossier">
+                                        <i class="bi bi-eye"></i> Details
+                                    </a>
+                                    <a href="{% url 'medicine_edit' med.pk %}" class="btn btn-light border text-secondary" title="Edit Medicine">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="{% url 'medicine_delete' med.pk %}" class="btn btn-light border text-danger" title="Delete Medicine">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-capsule fs-1 d-block mb-2 text-teal"></i>
+                                <h5>No Medicines Found</h5>
+                                <p class="small mb-3">No pharmacy records match the applied search query or status filter.</p>
+                                <a href="{% url 'medicine_create' %}" class="btn btn-teal btn-sm text-white px-3" style="background-color: var(--hms-teal);">
+                                    <i class="bi bi-plus-circle me-1"></i> Add New Medicine
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center bg-white">
+                <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} items)</span>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Previous</a>
+                        </li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

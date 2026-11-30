@@ -1,0 +1,203 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{{ action_title }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}{{ action_title }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-xl-10">
+        <!-- Breadcrumb & Header Navigation -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <div>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-1 small">
+                        <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'admin_billing_dashboard' %}" class="text-teal text-decoration-none">Billing Ledger</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{% if is_create %}Generate Bill{% else %}Edit Charges{% endif %}</li>
+                    </ol>
+                </nav>
+                <h4 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-receipt text-teal me-2"></i> {{ action_title }}
+                </h4>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex gap-2">
+                {% if not is_create and bill %}
+                    <a href="{% url 'bill_detail' pk=bill.pk %}" class="btn btn-outline-secondary btn-sm px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Invoice
+                    </a>
+                {% else %}
+                    <a href="{% url 'admin_billing_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Back to Billing Ledger
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+            <form method="post" novalidate id="billForm">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small mb-4">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if not is_create and bill %}
+                    <!-- Existing Bill Context Banner -->
+                    <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between p-3 mb-4 rounded-3">
+                        <div>
+                            <span class="badge bg-navy text-white me-2">Invoice #{{ bill.bill_number }}</span>
+                            <span class="fw-semibold text-navy">{{ bill.patient.user.get_full_name|default:bill.patient.user.username }}</span>
+                            <span class="text-muted small">({{ bill.patient.patient_id }})</span>
+                            {% if bill.appointment %}
+                                <div class="small text-muted mt-1">
+                                    <i class="bi bi-calendar3 me-1"></i> Consultation: #APT-{{ bill.appointment.id|stringformat:"05d" }} &bull; Dr. {{ bill.appointment.doctor.user.get_full_name }} ({{ bill.appointment.appointment_date }})
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="mt-2 mt-md-0 text-md-end">
+                            <div class="small text-muted">Amount Already Paid</div>
+                            <span class="fw-bold text-success fs-5">₹{{ bill.total_paid }}</span>
+                            <div class="small text-muted">Current Total: ₹{{ bill.total_amount }}</div>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if is_create %}
+                    <!-- Section 1: Patient & Appointment Assignment -->
+                    <h6 class="fw-bold text-teal mb-3">
+                        <i class="bi bi-person-lines-fill me-1"></i> 1. Patient & Consultation Assignment
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label for="{{ form.bill_number.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                                Invoice Number <span class="text-danger">*</span>
+                            </label>
+                            {{ form.bill_number }}
+                            {% if form.bill_number.errors %}
+                                <div class="text-danger small mt-1">{{ form.bill_number.errors.0 }}</div>
+                            {% else %}
+                                <div class="form-text small text-muted">{{ form.bill_number.help_text }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="{{ form.patient.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                                Patient <span class="text-danger">*</span>
+                            </label>
+                            {{ form.patient }}
+                            {% if form.patient.errors %}
+                                <div class="text-danger small mt-1">{{ form.patient.errors.0 }}</div>
+                            {% else %}
+                                <div class="form-text small text-muted">{{ form.patient.help_text }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="{{ form.appointment.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                                Consultation (Optional)
+                            </label>
+                            {{ form.appointment }}
+                            {% if form.appointment.errors %}
+                                <div class="text-danger small mt-1">{{ form.appointment.errors.0 }}</div>
+                            {% else %}
+                                <div class="form-text small text-muted">{{ form.appointment.help_text }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Section: Itemized Charges -->
+                <h6 class="fw-bold text-teal mb-3">
+                    <i class="bi bi-calculator me-1"></i> {% if is_create %}2. Itemized Financial Charges{% else %}1. Update Itemized Charges{% endif %}
+                </h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label for="{{ form.consultation_fee.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Doctor Consultation Fee (₹) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.consultation_fee }}
+                        {% if form.consultation_fee.errors %}
+                            <div class="text-danger small mt-1">{{ form.consultation_fee.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text small text-muted">Physician consultation and examination charges.</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.medicine_charges.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Pharmacy / Medication Charges (₹) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.medicine_charges }}
+                        {% if form.medicine_charges.errors %}
+                            <div class="text-danger small mt-1">{{ form.medicine_charges.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text small text-muted">Prescribed medications and pharmacy items.</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="{{ form.other_charges.id_for_label }}" class="form-label fw-semibold small text-secondary">
+                            Diagnostics & Other Services (₹) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.other_charges }}
+                        {% if form.other_charges.errors %}
+                            <div class="text-danger small mt-1">{{ form.other_charges.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text small text-muted">Lab investigations, radiology, room or nursing.</div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Live Total Summary Box -->
+                <div class="card border bg-light-subtle rounded-3 p-3 mb-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small text-uppercase fw-bold letter-spacing">Calculated Bill Total:</span>
+                            <div class="fs-4 fw-bold text-navy" id="liveTotalDisplay">₹0.00</div>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="bi bi-info-circle me-1"></i> Total is automatically computed as: <em>Consultation + Medicine + Other Charges</em>.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Action Buttons -->
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                    {% if not is_create and bill %}
+                        <a href="{% url 'bill_detail' pk=bill.pk %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                    {% else %}
+                        <a href="{% url 'admin_billing_dashboard' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-teal text-white fw-semibold px-4" style="background-color: var(--hms-teal);">
+                        <i class="bi bi-check-lg me-1"></i> {% if is_create %}Generate Invoice{% else %}Save Changes{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const feeInput = document.getElementById('{{ form.consultation_fee.id_for_label }}');
+        const medsInput = document.getElementById('{{ form.medicine_charges.id_for_label }}');
+        const otherInput = document.getElementById('{{ form.other_charges.id_for_label }}');
+        const liveTotal = document.getElementById('liveTotalDisplay');
+
+        function updateTotal() {
+            const fee = parseFloat(feeInput ? feeInput.value : 0) || 0;
+            const meds = parseFloat(medsInput ? medsInput.value : 0) || 0;
+            const other = parseFloat(otherInput ? otherInput.value : 0) || 0;
+            const total = fee + meds + other;
+            liveTotal.textContent = '₹' + total.toFixed(2);
+        }
+
+        if (feeInput) feeInput.addEventListener('input', updateTotal);
+        if (medsInput) medsInput.addEventListener('input', updateTotal);
+        if (otherInput) otherInput.addEventListener('input', updateTotal);
+        updateTotal();
+    });
+</script>
+{% endblock %}

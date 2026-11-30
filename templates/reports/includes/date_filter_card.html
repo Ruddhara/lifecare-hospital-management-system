@@ -1,0 +1,62 @@
+<!-- Reusable Date Range Filter Component -->
+<div class="card border-0 shadow-sm rounded-3 p-3 bg-white mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <!-- Preset Buttons -->
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="small fw-semibold text-muted me-2"><i class="bi bi-calendar3 me-1"></i> Quick Filter:</span>
+            <a href="?preset=all_time{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_method %}&method={{ selected_method }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+               class="btn btn-xs {% if date_filter.preset == 'all_time' or not date_filter.preset %}btn-navy text-white{% else %}btn-outline-secondary{% endif %}"
+               style="font-size: 0.8rem; {% if date_filter.preset == 'all_time' or not date_filter.preset %}background-color: var(--hms-navy);{% endif %}">
+                All Time
+            </a>
+            <a href="?preset=today{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_method %}&method={{ selected_method }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+               class="btn btn-xs {% if date_filter.preset == 'today' %}btn-navy text-white{% else %}btn-outline-secondary{% endif %}"
+               style="font-size: 0.8rem; {% if date_filter.preset == 'today' %}background-color: var(--hms-navy);{% endif %}">
+                Today
+            </a>
+            <a href="?preset=this_week{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_method %}&method={{ selected_method }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+               class="btn btn-xs {% if date_filter.preset == 'this_week' %}btn-navy text-white{% else %}btn-outline-secondary{% endif %}"
+               style="font-size: 0.8rem; {% if date_filter.preset == 'this_week' %}background-color: var(--hms-navy);{% endif %}">
+                This Week
+            </a>
+            <a href="?preset=this_month{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_method %}&method={{ selected_method }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+               class="btn btn-xs {% if date_filter.preset == 'this_month' %}btn-navy text-white{% else %}btn-outline-secondary{% endif %}"
+               style="font-size: 0.8rem; {% if date_filter.preset == 'this_month' %}background-color: var(--hms-navy);{% endif %}">
+                This Month
+            </a>
+            <a href="?preset=this_year{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_doctor %}&doctor={{ selected_doctor }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_method %}&method={{ selected_method }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}"
+               class="btn btn-xs {% if date_filter.preset == 'this_year' %}btn-navy text-white{% else %}btn-outline-secondary{% endif %}"
+               style="font-size: 0.8rem; {% if date_filter.preset == 'this_year' %}background-color: var(--hms-navy);{% endif %}">
+                This Year
+            </a>
+        </div>
+
+        <!-- Custom Date Range Form -->
+        <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Hidden inputs to preserve other filters -->
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+            {% if selected_doctor %}<input type="hidden" name="doctor" value="{{ selected_doctor }}">{% endif %}
+            {% if selected_status %}<input type="hidden" name="status" value="{{ selected_status }}">{% endif %}
+            {% if selected_method %}<input type="hidden" name="method" value="{{ selected_method }}">{% endif %}
+            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+
+            <div class="input-group input-group-sm" style="max-width: 160px;">
+                <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-calendar-event"></i></span>
+                <input type="date" name="start_date" value="{{ date_filter.start_date_str }}" class="form-control form-control-sm border-start-0" title="Start Date">
+            </div>
+            <span class="text-muted small">to</span>
+            <div class="input-group input-group-sm" style="max-width: 160px;">
+                <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-calendar-event"></i></span>
+                <input type="date" name="end_date" value="{{ date_filter.end_date_str }}" class="form-control form-control-sm border-start-0" title="End Date">
+            </div>
+            <button type="submit" class="btn btn-teal text-white btn-sm px-3 fw-semibold" style="background-color: var(--hms-teal);">
+                Apply Range
+            </button>
+            {% if date_filter.preset != 'all_time' or date_filter.start_date or date_filter.end_date %}
+                <a href="?preset=all_time{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-outline-secondary btn-sm" title="Reset Date Filter">
+                    <i class="bi bi-x-circle"></i>
+                </a>
+            {% endif %}
+        </form>
+    </div>
+</div>

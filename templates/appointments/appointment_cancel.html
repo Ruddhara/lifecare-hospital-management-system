@@ -1,0 +1,95 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Cancel Appointment #APT-{{ appointment.id|stringformat:"05d" }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Cancel Consultation Booking{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    {% if user.role == 'ADMIN' %}
+                        <li class="breadcrumb-item"><a href="{% url 'admin_appointment_list' %}" class="text-teal text-decoration-none">Appointments</a></li>
+                    {% else %}
+                        <li class="breadcrumb-item"><a href="{% url 'patient_appointment_list' %}" class="text-teal text-decoration-none">My Appointments</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item"><a href="{% url 'appointment_detail' appointment.pk %}" class="text-teal text-decoration-none">#APT-{{ appointment.id|stringformat:"05d" }}</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Cancel Appointment</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">Cancel Consultation Booking</h4>
+        </div>
+        <div>
+            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Return to Details
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h5 class="fw-bold mb-0">
+                        <i class="bi bi-slash-circle me-2"></i> Cancel Appointment #APT-{{ appointment.id|stringformat:"05d" }}
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-warning d-flex align-items-center mb-4">
+                        <i class="bi bi-exclamation-circle-fill fs-4 me-3"></i>
+                        <div>
+                            Are you sure you want to cancel this appointment? Once cancelled, the doctor's calendar slot will become open for other patients.
+                        </div>
+                    </div>
+
+                    <!-- Appointment Summary -->
+                    <div class="p-3 rounded-3 bg-light border mb-4">
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Consulting Doctor</span>
+                                <span class="fw-bold text-navy">Dr. {{ appointment.doctor.user.get_full_name|default:appointment.doctor.user.username }}</span>
+                                <span class="d-block small text-muted">{{ appointment.doctor.specialization }} ({{ appointment.doctor.department }})</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Patient Name</span>
+                                <span class="fw-bold text-navy">{{ appointment.patient.user.get_full_name|default:appointment.patient.user.username }}</span>
+                                <span class="d-block small text-muted">ID: {{ appointment.patient.patient_id }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Scheduled Date</span>
+                                <span class="fw-semibold text-navy">{{ appointment.appointment_date|date:"l, F d, Y" }}</span>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted small d-block">Time Slot</span>
+                                <span class="fw-semibold text-navy">{{ appointment.appointment_time|time:"h:i A" }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <label for="rejection_reason" class="form-label fw-bold text-navy">
+                                Reason for Cancellation <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <textarea name="rejection_reason" id="rejection_reason" rows="3" class="form-control" placeholder="Please state briefly why you need to cancel this appointment..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline-secondary px-4">
+                                Keep Appointment
+                            </a>
+                            <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                                <i class="bi bi-x-circle me-1"></i> Yes, Cancel Appointment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

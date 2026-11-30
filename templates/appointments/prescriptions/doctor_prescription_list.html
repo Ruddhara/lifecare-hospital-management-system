@@ -1,0 +1,170 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}My Prescriptions History - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Doctor Prescriptions{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">My Issued Prescriptions</h4>
+            <p class="text-muted small mb-0">Review clinical prescriptions you have authored, inspect medication courses, and download print-ready charts.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'prescription_select_appointment' %}" class="btn btn-teal text-white btn-sm px-3 fw-semibold" style="background-color: var(--hms-teal);">
+                <i class="bi bi-pencil-square me-1"></i> Issue New Prescription
+            </a>
+            <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Search & Filter Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by patient name, patient ID, diagnosis, or #RX...">
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <input type="date" name="date" value="{{ selected_date }}" class="form-control form-control-sm" title="Filter by prescription issue date">
+            </div>
+
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-navy btn-sm text-white px-3" style="background-color: var(--hms-navy);">
+                    <i class="bi bi-funnel me-1"></i> Apply Filters
+                </button>
+                {% if query or selected_date %}
+                    <a href="{% url 'doctor_prescription_list' %}" class="btn btn-outline-secondary btn-sm px-3" title="Clear filters">
+                        Clear
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Prescriptions Table Card -->
+    <div class="hms-table-card mb-4">
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Rx Reference</th>
+                        <th>Issue Date</th>
+                        <th>Patient Details</th>
+                        <th>Clinical Diagnosis</th>
+                        <th>Prescribed Medicines</th>
+                        <th>Consultation</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rx in prescriptions %}
+                        <tr>
+                            <!-- Rx Ref -->
+                            <td>
+                                <a href="{% url 'prescription_detail' rx.pk %}" class="fw-bold text-teal text-decoration-none">
+                                    #RX-{{ rx.id|stringformat:"05d" }}
+                                </a>
+                            </td>
+
+                            <!-- Date -->
+                            <td>
+                                <span class="fw-semibold text-navy">{{ rx.prescription_date|date:"M d, Y" }}</span>
+                            </td>
+
+                            <!-- Patient -->
+                            <td>
+                                <div class="fw-bold text-dark">{{ rx.patient.user.get_full_name|default:rx.patient.user.username }}</div>
+                                <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ rx.patient.patient_id }}</span>
+                            </td>
+
+                            <!-- Diagnosis -->
+                            <td>
+                                <div class="text-truncate" style="max-width: 220px;" title="{{ rx.diagnosis }}">
+                                    {{ rx.diagnosis }}
+                                </div>
+                            </td>
+
+                            <!-- Medicines -->
+                            <td>
+                                <div class="d-flex flex-wrap gap-1" style="max-width: 240px;">
+                                    {% for itm in rx.items.all %}
+                                        <span class="badge bg-light text-navy border" style="font-size: 0.7rem;" title="{{ itm.dosage }} - {{ itm.frequency }}">
+                                            {{ itm.medicine.name }}
+                                        </span>
+                                    {% empty %}
+                                        <span class="text-muted small">None</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+
+                            <!-- Consultation -->
+                            <td>
+                                <a href="{% url 'appointment_detail' rx.appointment.pk %}" class="badge bg-light text-secondary border text-decoration-none">
+                                    #APT-{{ rx.appointment.id|stringformat:"05d" }}
+                                </a>
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'prescription_detail' rx.pk %}" class="btn btn-light border text-primary" title="View Prescription Chart">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                    <a href="{% url 'prescription_pdf' rx.pk %}" class="btn btn-light border text-danger" title="Download PDF Chart" target="_blank">
+                                        <i class="bi bi-file-earmark-pdf"></i> PDF
+                                    </a>
+                                    <a href="{% url 'prescription_edit' rx.pk %}" class="btn btn-light border text-secondary" title="Edit Prescription">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-file-earmark-medical fs-1 d-block mb-2 text-teal"></i>
+                                <h5>No Prescriptions Issued Yet</h5>
+                                <p class="small mb-0">Prescriptions you author for completed patient consultations will appear here.</p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                <span class="text-muted small">Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ total_count }} total)</span>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">Previous</a>
+                        </li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

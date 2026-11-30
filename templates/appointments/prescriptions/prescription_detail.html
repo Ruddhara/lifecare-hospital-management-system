@@ -1,0 +1,226 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Prescription #RX-{{ prescription.id|stringformat:"05d" }} - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Electronic Prescription Chart{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Breadcrumb & Top Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-1 small">
+                    {% if is_admin %}
+                        <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'admin_prescription_list' %}" class="text-teal text-decoration-none">Prescriptions</a></li>
+                    {% elif is_doctor %}
+                        <li class="breadcrumb-item"><a href="{% url 'doctor_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'doctor_prescription_list' %}" class="text-teal text-decoration-none">Prescriptions</a></li>
+                    {% else %}
+                        <li class="breadcrumb-item"><a href="{% url 'patient_dashboard' %}" class="text-teal text-decoration-none">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'patient_prescription_list' %}" class="text-teal text-decoration-none">My Prescriptions</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item active" aria-current="page">#RX-{{ prescription.id|stringformat:"05d" }}</li>
+                </ol>
+            </nav>
+            <h4 class="fw-bold text-navy mb-0">
+                Prescription Chart: #RX-{{ prescription.id|stringformat:"05d" }}
+            </h4>
+        </div>
+
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'prescription_pdf' prescription.pk %}" class="btn btn-outline-danger btn-sm px-3 fw-semibold" target="_blank">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+            </a>
+            <a href="{% url 'prescription_print' prescription.pk %}" class="btn btn-outline-secondary btn-sm px-3" target="_blank">
+                <i class="bi bi-printer me-1"></i> Print
+            </a>
+            {% if can_edit %}
+                <a href="{% url 'prescription_edit' prescription.pk %}" class="btn btn-teal text-white btn-sm px-3 fw-semibold" style="background-color: var(--hms-teal);">
+                    <i class="bi bi-pencil me-1"></i> Edit Prescription
+                </a>
+            {% endif %}
+            <a href="{% url 'appointment_detail' prescription.appointment.pk %}" class="btn btn-outline-navy btn-sm px-3">
+                <i class="bi bi-calendar-check me-1"></i> View Consultation
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Prescription Sheet -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 overflow-hidden">
+        <!-- Hospital Sheet Header -->
+        <div class="card-header bg-navy text-white p-4">
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <h3 class="fw-bold text-white mb-1">
+                        <i class="bi bi-hospital text-teal me-2"></i>LIFECARE HOSPITAL
+                    </h3>
+                    <p class="text-light opacity-75 small mb-0">Center for Specialist Healthcare & Clinical Excellence</p>
+                    <p class="text-light opacity-75 small mb-0">Department: {{ prescription.doctor.department|default:"General Medicine" }}</p>
+                </div>
+                <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                    <span class="badge bg-teal text-white px-3 py-2 fs-6 rounded-pill mb-1">
+                        Official Medical Record
+                    </span>
+                    <div class="text-light opacity-75 small">Issue Date: {{ prescription.prescription_date|date:"F d, Y" }}</div>
+                    <div class="text-light opacity-75 small">Prescription Ref: #RX-{{ prescription.id|stringformat:"05d" }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Patient & Doctor Metadata Grid -->
+            <div class="row g-4 mb-4 pb-4 border-bottom">
+                <!-- Patient Column -->
+                <div class="col-md-6 border-end-md">
+                    <h6 class="fw-bold text-navy text-uppercase small mb-3">
+                        <i class="bi bi-person-fill text-teal me-1"></i> Patient Dossier
+                    </h6>
+                    <div class="row g-2 small">
+                        <div class="col-sm-4 text-muted">Full Name:</div>
+                        <div class="col-sm-8 fw-bold text-navy">{{ prescription.patient.user.get_full_name|default:prescription.patient.user.username }}</div>
+
+                        <div class="col-sm-4 text-muted">Patient ID:</div>
+                        <div class="col-sm-8 fw-bold">{{ prescription.patient.patient_id }}</div>
+
+                        <div class="col-sm-4 text-muted">Gender / Blood:</div>
+                        <div class="col-sm-8">{{ prescription.patient.get_gender_display|default:prescription.patient.gender|default:"Not listed" }} | <span class="badge bg-danger bg-opacity-10 text-danger border border-danger">{{ prescription.patient.blood_group|default:"Unknown" }}</span></div>
+
+                        <div class="col-sm-4 text-muted">Contact Phone:</div>
+                        <div class="col-sm-8">{{ prescription.patient.phone_number|default:"Not listed" }}</div>
+                    </div>
+                </div>
+
+                <!-- Doctor Column -->
+                <div class="col-md-6">
+                    <h6 class="fw-bold text-navy text-uppercase small mb-3">
+                        <i class="bi bi-heart-pulse-fill text-teal me-1"></i> Prescribing Physician
+                    </h6>
+                    <div class="row g-2 small">
+                        <div class="col-sm-4 text-muted">Doctor Name:</div>
+                        <div class="col-sm-8 fw-bold text-navy">Dr. {{ prescription.doctor.user.get_full_name|default:prescription.doctor.user.username }}</div>
+
+                        <div class="col-sm-4 text-muted">Specialization:</div>
+                        <div class="col-sm-8 text-teal fw-semibold">{{ prescription.doctor.specialization }}</div>
+
+                        <div class="col-sm-4 text-muted">Qualification:</div>
+                        <div class="col-sm-8">{{ prescription.doctor.qualification|default:"MBBS" }}</div>
+
+                        <div class="col-sm-4 text-muted">Doctor ID:</div>
+                        <div class="col-sm-8 fw-bold">{{ prescription.doctor.doctor_id }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnosis & Symptoms Block -->
+            <div class="p-3 bg-light rounded-3 border mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Clinical Diagnosis</span>
+                        <div class="fs-6 fw-bold text-navy">
+                            {{ prescription.diagnosis|linebreaksbr }}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Symptoms Evaluated</span>
+                        <div class="text-secondary small">
+                            {% if prescription.symptoms %}
+                                {{ prescription.symptoms|linebreaksbr }}
+                            {% else %}
+                                <span class="fst-italic text-muted">None noted.</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prescribed Medications Table -->
+            <div class="mb-4">
+                <h5 class="fw-bold text-navy mb-3">
+                    <span class="text-teal fs-4 fw-normal">℞</span> Prescribed Medications
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="bg-navy text-white small">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th style="width: 30%;">Medicine Name & Category</th>
+                                <th style="width: 15%;">Dosage</th>
+                                <th style="width: 20%;">Frequency</th>
+                                <th style="width: 12%;">Duration</th>
+                                <th style="width: 18%;">Specific Instructions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                                <tr>
+                                    <td class="fw-bold text-center text-muted">{{ forloop.counter }}</td>
+                                    <td>
+                                        <div class="fw-bold text-navy">{{ item.medicine.name }}</div>
+                                        <small class="text-muted">{{ item.medicine.category }} | Mfg: {{ item.medicine.manufacturer }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border fs-6 fw-semibold px-2 py-1">
+                                            {{ item.dosage }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-teal bg-opacity-10 text-teal border border-teal px-2 py-1">
+                                            {{ item.frequency }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-semibold text-navy">{{ item.duration }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-secondary small">{{ item.special_instructions|default:"As directed" }}</span>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        No medicines currently documented in this prescription.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- General Instructions & Follow-up Advice -->
+            {% if prescription.instructions %}
+                <div class="p-3 rounded-3 bg-light border mb-4">
+                    <h6 class="fw-bold text-navy mb-2">
+                        <i class="bi bi-info-circle text-teal me-1"></i> Dietary Advice & Clinical Instructions
+                    </h6>
+                    <p class="mb-0 text-secondary small">
+                        {{ prescription.instructions|linebreaksbr }}
+                    </p>
+                </div>
+            {% endif %}
+
+            <!-- Signature & Digital Stamp Block -->
+            <div class="row align-items-end pt-4 mt-4 border-top">
+                <div class="col-md-8">
+                    <small class="text-muted d-block">
+                        <i class="bi bi-shield-check text-success me-1"></i>
+                        Electronic Prescription verified through Lifecare Hospital Health Information System.
+                    </small>
+                    <small class="text-muted">
+                        Consultation Reference: <b>#APT-{{ prescription.appointment.id|stringformat:"05d" }}</b> | Conducted on {{ prescription.appointment.appointment_date|date:"F d, Y" }}
+                    </small>
+                </div>
+                <div class="col-md-4 text-md-end mt-4 mt-md-0">
+                    <div class="border-top pt-2 d-inline-block text-center" style="min-width: 200px;">
+                        <div class="fw-bold text-navy">Dr. {{ prescription.doctor.user.get_full_name|default:prescription.doctor.user.username }}</div>
+                        <small class="text-muted d-block">Authorized Signatory</small>
+                        <small class="text-teal">Reg: {{ prescription.doctor.doctor_id }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

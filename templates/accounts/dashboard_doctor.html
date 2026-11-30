@@ -1,0 +1,349 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Doctor Dashboard - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Doctor Clinical Portal{% endblock %}
+
+{% block dashboard_content %}
+{% if not has_profile %}
+    <!-- Graceful Handling for Users Without Doctor Profile -->
+    <div class="alert alert-warning shadow-sm p-4 rounded-3 mb-4">
+        <div class="d-flex">
+            <div class="fs-1 text-warning me-3">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <h5 class="alert-heading fw-bold">Doctor Profile Setup Pending</h5>
+                <p class="mb-2">
+                    Your user account has the <strong>DOCTOR</strong> role, but your clinical profile (department, specialization, license ID) has not yet been registered in the hospital database.
+                </p>
+                <p class="mb-0 text-muted small">
+                    Please notify the hospital administrator to link your Doctor Profile via the administrative console.
+                </p>
+            </div>
+        </div>
+    </div>
+{% else %}
+
+    <!-- 1. DOCTOR OVERVIEW SECTION -->
+    <div id="doctor-overview" class="dashboard-section">
+        <!-- Banner -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+            <div>
+                <h4 class="fw-bold text-navy mb-1">
+                    Welcome, Dr. {{ user.get_full_name|default:user.username }}
+                </h4>
+                <p class="text-muted small mb-0">
+                    {{ doctor.specialization }} | Department of {{ doctor.department }} | ID: <strong>{{ doctor.doctor_id }}</strong>
+                </p>
+            </div>
+            <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
+                <span class="badge {% if doctor.availability_status %}bg-success-subtle text-success border border-success-subtle{% else %}bg-danger-subtle text-danger border border-danger-subtle{% endif %} px-3 py-2 rounded-pill">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>
+                    {% if doctor.availability_status %}On Duty (Available){% else %}Off Duty (Unavailable){% endif %}
+                </span>
+                <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-primary">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-primary">{{ today_appointments_count }}</div>
+                            <div class="stat-label">Today's Visits</div>
+                        </div>
+                        <div class="stat-icon-box bg-primary-subtle text-primary">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Appointments for today</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-teal">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-teal">{{ upcoming_appointments_count }}</div>
+                            <div class="stat-label">Upcoming Schedule</div>
+                        </div>
+                        <div class="stat-icon-box bg-info-subtle text-teal">
+                            <i class="bi bi-calendar-week"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Future confirmed bookings</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-navy">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-navy">{{ total_assigned_patients }}</div>
+                            <div class="stat-label">Assigned Patients</div>
+                        </div>
+                        <div class="stat-icon-box bg-secondary-subtle text-navy">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Distinct patient pool</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6 col-xl-3">
+                <div class="stat-card stat-card-border-warning">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="stat-number text-warning">{{ pending_consultations }}</div>
+                            <div class="stat-label">Pending Reviews</div>
+                        </div>
+                        <div class="stat-icon-box bg-warning-subtle text-warning">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        <span>Requiring doctor review</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Schedule Table -->
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <div>
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-calendar-day me-2 text-teal"></i> Today's Consultation Schedule
+                    </h6>
+                    <small class="text-muted">Patients scheduled for clinical examination today</small>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Patient Name</th>
+                            <th>Patient ID</th>
+                            <th>Chief Complaint</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in today_appointments %}
+                            <tr>
+                                <td class="fw-bold text-primary">
+                                    <i class="bi bi-clock me-1"></i> {{ appt.appointment_time|time:"H:i" }}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</div>
+                                    <small class="text-muted">{{ appt.patient.phone_number }}</small>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ appt.patient.patient_id }}</span></td>
+                                <td>{{ appt.reason_for_visit }}</td>
+                                <td>
+                                    {% if appt.status == 'APPROVED' %}
+                                        <span class="badge badge-status-approved">Approved</span>
+                                    {% elif appt.status == 'PENDING' %}
+                                        <span class="badge badge-status-pending">Pending</span>
+                                    {% elif appt.status == 'COMPLETED' %}
+                                        <span class="badge badge-status-completed">Completed</span>
+                                    {% else %}
+                                        <span class="badge badge-status-cancelled">{{ appt.status|title }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
+                                    No consultations scheduled for today. Enjoy your day!
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MY APPOINTMENTS SECTION (Toggled by Sidebar) -->
+    <div id="doctor-appointments" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-calendar-check me-2 text-primary"></i> All Upcoming Consultations
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Patient Name</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in upcoming_appointments %}
+                            <tr>
+                                <td class="fw-semibold">{{ appt.appointment_date|date:"M d, Y" }}</td>
+                                <td>{{ appt.appointment_time|time:"H:i" }}</td>
+                                <td class="fw-semibold">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</td>
+                                <td>{{ appt.reason_for_visit }}</td>
+                                <td><span class="badge badge-status-approved">{{ appt.status|title }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No upcoming appointments found.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MY PATIENTS SECTION -->
+    <div id="doctor-patients" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-people me-2 text-teal"></i> Assigned Patients Directory
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Full Name</th>
+                            <th>Gender / Blood Group</th>
+                            <th>Phone</th>
+                            <th>Emergency Contact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in my_patients %}
+                            <tr>
+                                <td><span class="badge bg-teal">{{ p.patient_id }}</span></td>
+                                <td class="fw-semibold">{{ p.user.get_full_name|default:p.user.username }}</td>
+                                <td>{{ p.gender }} | <strong class="text-danger">{{ p.blood_group }}</strong></td>
+                                <td>{{ p.phone_number }}</td>
+                                <td>{{ p.emergency_contact }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No patient records associated yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. PRESCRIPTIONS SECTION -->
+    <div id="doctor-prescriptions" class="dashboard-section d-none">
+        <div class="hms-table-card mb-4">
+            <div class="hms-table-header">
+                <h6 class="fw-bold text-navy mb-0">
+                    <i class="bi bi-file-earmark-medical me-2 text-primary"></i> Recently Issued Prescriptions
+                </h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table hms-table mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Rx ID</th>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Diagnosis</th>
+                            <th>Medicines Prescribed</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rx in recent_prescriptions %}
+                            <tr>
+                                <td class="fw-bold text-primary">#{{ rx.id }}</td>
+                                <td>{{ rx.patient.user.get_full_name|default:rx.patient.user.username }}</td>
+                                <td>{{ rx.prescription_date|date:"M d, Y" }}</td>
+                                <td>{{ rx.diagnosis }}</td>
+                                <td>
+                                    {% for item in rx.items.all %}
+                                        <span class="badge bg-light text-dark border me-1">
+                                            {{ item.medicine.name }} ({{ item.dosage }})
+                                        </span>
+                                    {% empty %}
+                                        <span class="text-muted small">No items</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No prescriptions issued yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. DOCTOR PROFILE SECTION -->
+    <div id="doctor-profile" class="dashboard-section d-none">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                    <div class="d-flex align-items-center mb-4">
+                        {% if doctor.profile_image %}
+                            <img src="{{ doctor.profile_image.url }}" alt="{{ user.username }}" class="rounded-circle img-thumbnail me-3" style="width: 90px; height: 90px; object-fit: cover;">
+                        {% else %}
+                            <div class="sidebar-profile-avatar me-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                                {{ user.first_name|default:user.username|slice:":1"|upper }}
+                            </div>
+                        {% endif %}
+                        <div>
+                            <h4 class="fw-bold mb-1">Dr. {{ user.get_full_name|default:user.username }}</h4>
+                            <p class="text-muted mb-0">{{ doctor.qualification }} - {{ doctor.specialization }}</p>
+                            <span class="badge bg-teal mt-1">ID: {{ doctor.doctor_id }}</span>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small">Department</label>
+                            <div class="fw-semibold text-dark">{{ doctor.department }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Experience</label>
+                            <div class="fw-semibold text-dark">{{ doctor.experience }} Years</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Consultation Fee</label>
+                            <div class="fw-semibold text-success">₹{{ doctor.consultation_fee }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small">Contact Phone</label>
+                            <div class="fw-semibold text-dark">{{ doctor.phone_number }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Doctor Consultation Schedule - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Physician Appointment Schedule{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">Doctor Consultation Schedule</h4>
+            <p class="text-muted small mb-0">Review assigned appointments, approve pending patient requests, and manage clinical consultations.</p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm border">
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'today' %}active bg-teal text-white{% else %}text-muted{% endif %}" href="?tab=today">
+                <i class="bi bi-calendar-day me-1"></i> Today's Schedule ({{ today_count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'upcoming' %}active bg-teal text-white{% else %}text-muted{% endif %}" href="?tab=upcoming">
+                <i class="bi bi-calendar-week me-1"></i> Upcoming ({{ upcoming_count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'pending' %}active bg-teal text-white{% else %}text-muted{% endif %}" href="?tab=pending">
+                <i class="bi bi-hourglass-split me-1"></i> Pending Approval ({{ pending_count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'completed' %}active bg-teal text-white{% else %}text-muted{% endif %}" href="?tab=completed">
+                <i class="bi bi-check-circle me-1"></i> Completed
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'all' %}active bg-teal text-white{% else %}text-muted{% endif %}" href="?tab=all">
+                <i class="bi bi-list-task me-1"></i> All Appointments
+            </a>
+        </li>
+    </ul>
+
+    <!-- Table Card -->
+    <div class="hms-table-card mb-4">
+        <div class="table-responsive">
+            <table class="table hms-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Time Slot</th>
+                        <th>Patient Name</th>
+                        <th>Patient ID</th>
+                        <th>Chief Complaint</th>
+                        <th>Status</th>
+                        <th class="text-end">Clinical Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                        <tr>
+                            <!-- Date & Time -->
+                            <td>
+                                <div class="fw-bold text-navy">
+                                    <i class="bi bi-clock me-1 text-teal"></i> {{ appt.appointment_time|time:"H:i" }}
+                                </div>
+                                <small class="text-muted d-block">{{ appt.appointment_date|date:"M d, Y" }}</small>
+                                <span class="badge bg-light text-secondary border mt-1" style="font-size: 0.7rem;">#APT-{{ appt.id|stringformat:"05d" }}</span>
+                            </td>
+
+                            <!-- Patient -->
+                            <td>
+                                <div class="fw-bold text-dark">{{ appt.patient.user.get_full_name|default:appt.patient.user.username }}</div>
+                                <small class="text-muted">{{ appt.patient.gender }} | Phone: {{ appt.patient.phone_number }}</small>
+                            </td>
+
+                            <!-- Patient ID -->
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ appt.patient.patient_id }}</span>
+                            </td>
+
+                            <!-- Reason & Symptoms -->
+                            <td>
+                                <div class="text-truncate" style="max-width: 200px;" title="{{ appt.reason_for_visit }}">
+                                    {{ appt.reason_for_visit }}
+                                </div>
+                                {% if appt.symptoms %}
+                                    <small class="text-muted d-block text-truncate" style="max-width: 200px;">
+                                        {{ appt.symptoms }}
+                                    </small>
+                                {% endif %}
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                {% if appt.status == 'APPROVED' %}
+                                    <span class="badge badge-status-approved">Approved</span>
+                                {% elif appt.status == 'PENDING' %}
+                                    <span class="badge badge-status-pending">Pending Review</span>
+                                {% elif appt.status == 'COMPLETED' %}
+                                    <span class="badge badge-status-completed">Completed</span>
+                                {% elif appt.status == 'REJECTED' %}
+                                    <span class="badge badge-status-rejected">Rejected</span>
+                                {% else %}
+                                    <span class="badge badge-status-cancelled">Cancelled</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Actions -->
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'appointment_detail' appt.pk %}" class="btn btn-light border text-primary" title="View Patient Details">
+                                        <i class="bi bi-eye"></i> Details
+                                    </a>
+
+                                    {% if appt.status == 'PENDING' %}
+                                        <form method="post" action="{% url 'appointment_approve' appt.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-success border-0 px-2" title="Approve Request">
+                                                <i class="bi bi-check-lg"></i> Approve
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'appointment_reject' appt.pk %}" class="btn btn-sm btn-outline-danger" title="Reject Request">
+                                            <i class="bi bi-x-lg"></i> Reject
+                                        </a>
+                                    {% elif appt.status == 'APPROVED' %}
+                                        <form method="post" action="{% url 'appointment_complete' appt.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-primary border-0 px-2" title="Mark Examination Completed">
+                                                <i class="bi bi-check2-circle"></i> Complete
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-calendar-check fs-1 d-block mb-2 text-teal"></i>
+                                <h5>No appointments in this view</h5>
+                                <p class="small mb-0">No consultations are scheduled under the selected filter.</p>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="p-3 border-top d-flex justify-content-between align-items-center bg-white">
+                <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+                <nav aria-label="Appointments pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?tab={{ tab }}&page={{ page_obj.previous_page_number }}">Previous</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item"><a class="page-link" href="?tab={{ tab }}&page={{ num }}">{{ num }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?tab={{ tab }}&page={{ page_obj.next_page_number }}">Next</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">Next</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

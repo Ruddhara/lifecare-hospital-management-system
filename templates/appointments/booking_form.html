@@ -1,0 +1,149 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Book Consultation Appointment - Lifecare Hospital{% endblock %}
+{% block dashboard_title %}Patient Appointment Booking{% endblock %}
+
+{% block dashboard_content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-xl-10">
+        <!-- Top Banner -->
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <div>
+                <h4 class="fw-bold text-navy mb-1">Schedule a Doctor Consultation</h4>
+                <p class="text-muted small mb-0">Select an available hospital physician, pick a convenient time slot, and describe your symptoms.</p>
+            </div>
+            <a href="{% url 'patient_appointment_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-calendar2-heart me-1"></i> My Appointments
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- Booking Form Column -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                    <h6 class="fw-bold text-teal mb-3">
+                        <i class="bi bi-calendar-plus me-1"></i> Appointment Information
+                    </h6>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger py-2 px-3 small mb-3">
+                                {% for error in form.non_field_errors %}
+                                    <div><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <!-- Doctor Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">
+                                Consulting Doctor <span class="text-danger">*</span>
+                            </label>
+                            {{ form.doctor }}
+                            {% if form.doctor.errors %}
+                                <div class="text-danger small mt-1">{{ form.doctor.errors.0 }}</div>
+                            {% endif %}
+                            <div class="form-text small text-muted">Only active, on-duty hospital physicians are available for booking.</div>
+                        </div>
+
+                        <!-- Date and Time Row -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    Appointment Date <span class="text-danger">*</span>
+                                </label>
+                                {{ form.appointment_date }}
+                                {% if form.appointment_date.errors %}
+                                    <div class="text-danger small mt-1">{{ form.appointment_date.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    Time Slot <span class="text-danger">*</span>
+                                </label>
+                                {{ form.appointment_time }}
+                                {% if form.appointment_time.errors %}
+                                    <div class="text-danger small mt-1">{{ form.appointment_time.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Reason for Visit -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary">
+                                Primary Reason for Visit <span class="text-danger">*</span>
+                            </label>
+                            {{ form.reason_for_visit }}
+                            {% if form.reason_for_visit.errors %}
+                                <div class="text-danger small mt-1">{{ form.reason_for_visit.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Symptoms -->
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold small text-secondary">
+                                Symptoms & Clinical Description
+                            </label>
+                            {{ form.symptoms }}
+                            {% if form.symptoms.errors %}
+                                <div class="text-danger small mt-1">{{ form.symptoms.errors.0 }}</div>
+                            {% endif %}
+                            <div class="form-text small text-muted">Provide any relevant information such as symptom onset, fever, allergies, or prior medications.</div>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end pt-3 border-top">
+                            <a href="{% url 'patient_dashboard' %}" class="btn btn-outline-secondary px-4">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-teal px-4 shadow-sm fw-semibold">
+                                <i class="bi bi-check2-circle me-1"></i> Submit Booking Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Available Doctors Reference Sidebar -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                    <h6 class="fw-bold text-navy mb-3">
+                        <i class="bi bi-people-fill me-1 text-primary"></i> Available Specialists
+                    </h6>
+                    <p class="text-muted small mb-3">Review consultation fees and departments before confirming your booking:</p>
+
+                    <div class="list-group list-group-flush overflow-auto" style="max-height: 480px;">
+                        {% for doc in available_doctors %}
+                            <div class="list-group-item px-0 py-2 border-bottom">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div class="d-flex align-items-center">
+                                        <div class="sidebar-profile-avatar me-2" style="width: 36px; height: 36px; font-size: 0.9rem;">
+                                            {{ doc.user.first_name|default:doc.user.username|slice:":1"|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark small">Dr. {{ doc.user.get_full_name|default:doc.user.username }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">{{ doc.specialization }} ({{ doc.department }})</div>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-success-subtle text-success fw-bold">
+                                        ₹{{ doc.consultation_fee }}
+                                    </span>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="text-muted small py-3 text-center">No physicians currently marked on duty.</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mt-4 p-3 rounded-3 bg-light border text-muted small">
+                        <i class="bi bi-info-circle me-1 text-teal"></i>
+                        <strong>Hospital Note:</strong> Appointment requests start in <em>Pending</em> status. Once the doctor reviews and approves your slot, you will receive an updated status in your portal.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block title %}{{ patient.user.get_full_name|default:patient.user.username }} ({{ patient.patient_id }}) - Medical Record{% endblock %}
+{% block dashboard_title %}Patient Medical Dossier{% endblock %}
+
+{% block dashboard_content %}
+<div class="py-2">
+    <!-- Header with Action Buttons -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <div>
+            <h4 class="fw-bold text-navy mb-1">
+                {{ patient.user.get_full_name|default:patient.user.username }}
+            </h4>
+            <p class="text-muted small mb-0">
+                Patient ID: <span class="badge bg-light text-dark border">{{ patient.patient_id }}</span> | Registered: {{ patient.registration_date|date:"F d, Y" }}
+            </p>
+        </div>
+        <div class="mt-3 mt-md-0 d-flex gap-2">
+            <a href="{% url 'patient_edit' patient.pk %}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bi bi-pencil me-1"></i> Edit Patient
+            </a>
+            <a href="{% url 'patient_delete' patient.pk %}" class="btn btn-outline-danger btn-sm px-3">
+                <i class="bi bi-trash me-1"></i> Deactivate / Delete
+            </a>
+            <a href="{% url 'patient_list' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="bi bi-arrow-left me-1"></i> Patients List
+            </a>
+        </div>
+    </div>
+
+    <!-- Patient Identity & Demographics Row -->
+    <div class="row g-4 mb-4">
+        <!-- Profile Summary Column -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white text-center h-100">
+                <div class="mb-3">
+                    {% if patient.profile_image %}
+                        <img src="{{ patient.profile_image.url }}" alt="{{ patient.user.username }}" class="rounded-circle img-thumbnail" style="width: 120px; height: 120px; object-fit: cover;">
+                    {% else %}
+                        <div class="sidebar-profile-avatar mx-auto mb-2" style="width: 90px; height: 90px; font-size: 2.2rem; background-color: #0d6efd;">
+                            {{ patient.user.first_name|default:patient.user.username|slice:":1"|upper }}
+                        </div>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold text-dark mb-1">{{ patient.user.get_full_name|default:patient.user.username }}</h5>
+                <p class="text-muted small mb-2">{{ patient.user.email|default:"No email registered" }}</p>
+                <div>
+                    <span class="badge bg-teal px-3 py-1 rounded-pill">ID: {{ patient.patient_id }}</span>
+                </div>
+
+                <hr class="my-3 text-muted">
+
+                <div class="text-start small">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Account Status:</span>
+                        {% if patient.user.is_active %}
+                            <span class="badge badge-status-approved">Active</span>
+                        {% else %}
+                            <span class="badge badge-status-cancelled">Deactivated</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Gender:</span>
+                        <span class="fw-semibold">{{ patient.gender }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Age / DOB:</span>
+                        <span class="fw-semibold">
+                            {% if patient.age %}{{ patient.age }} yrs{% endif %}
+                            <span class="text-muted">({{ patient.date_of_birth|date:"M d, Y" }})</span>
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Blood Group:</span>
+                        <span class="badge bg-danger-subtle text-danger fw-bold">{{ patient.blood_group }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Primary Phone:</span>
+                        <span class="fw-semibold">{{ patient.phone_number }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Emergency Phone:</span>
+                        <span class="fw-semibold text-danger">{{ patient.emergency_contact }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Address:</span>
+                        <span class="fw-semibold text-end" style="max-width: 170px;">{{ patient.address|default:"Not specified" }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clinical Stats & Medical History Column -->
+        <div class="col-lg-8">
+            <!-- 3 Financial & Clinical Stat Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-primary">
+                        <div class="stat-number text-primary">{{ total_appointments }}</div>
+                        <div class="stat-label">Appointments</div>
+                        <div class="mt-2 text-muted small">Total clinic visits</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-teal">
+                        <div class="stat-number text-teal">{{ total_prescriptions }}</div>
+                        <div class="stat-label">Prescriptions</div>
+                        <div class="mt-2 text-muted small">Issued prescriptions</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="stat-card stat-card-border-{% if outstanding_balance > 0 %}danger{% else %}success{% endif %}">
+                        <div class="stat-number {% if outstanding_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                            ₹{{ outstanding_balance|floatformat:2 }}
+                        </div>
+                        <div class="stat-label">Due Balance</div>
+                        <div class="mt-2 text-muted small">Total billed: ₹{{ total_billed|floatformat:2 }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medical History Notes Card -->
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+                <h6 class="fw-bold text-navy mb-2">
+                    <i class="bi bi-journal-medical me-2 text-danger"></i> Medical History, Allergies & Notes
+                </h6>
+                <div class="p-3 bg-light rounded-3 text-muted">
+                    {{ patient.medical_history|default:"No chronic medical conditions, known drug allergies, or past surgeries recorded for this patient." }}
+                </div>
+            </div>
+
+            <!-- Recent Appointments Table -->
+            <div class="hms-table-card mb-4">
+                <div class="hms-table-header">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-calendar2-check me-2 text-primary"></i> Patient Consultations
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hms-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Doctor</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        {{ appt.appointment_date|date:"M d, Y" }}
+                                        <small class="text-muted d-block">{{ appt.appointment_time|time:"H:i" }}</small>
+                                    </td>
+                                    <td class="fw-bold text-primary">
+                                        Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}
+                                        <small class="text-muted d-block">{{ appt.doctor.specialization }}</small>
+                                    </td>
+                                    <td>{{ appt.reason_for_visit }}</td>
+                                    <td>
+                                        {% if appt.status == 'APPROVED' %}
+                                            <span class="badge badge-status-approved">Approved</span>
+                                        {% elif appt.status == 'PENDING' %}
+                                            <span class="badge badge-status-pending">Pending</span>
+                                        {% elif appt.status == 'COMPLETED' %}
+                                            <span class="badge badge-status-completed">Completed</span>
+                                        {% else %}
+                                            <span class="badge badge-status-cancelled">{{ appt.status|title }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">No consultations recorded yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Prescriptions Table -->
+            <div class="hms-table-card mb-4">
+                <div class="hms-table-header">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-file-earmark-medical me-2 text-teal"></i> Issued Prescriptions
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hms-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Rx ID</th>
+                                <th>Doctor</th>
+                                <th>Date</th>
+                                <th>Diagnosis</th>
+                                <th>Medication</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rx in prescriptions %}
+                                <tr>
+                                    <td class="fw-bold text-teal">#{{ rx.id }}</td>
+                                    <td>Dr. {{ rx.doctor.user.get_full_name|default:rx.doctor.user.username }}</td>
+                                    <td>{{ rx.prescription_date|date:"M d, Y" }}</td>
+                                    <td>{{ rx.diagnosis }}</td>
+                                    <td>
+                                        {% for item in rx.items.all %}
+                                            <span class="badge bg-light text-dark border me-1">
+                                                {{ item.medicine.name }} ({{ item.dosage }})
+                                            </span>
+                                        {% empty %}
+                                            <span class="text-muted small">None</span>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-3 text-muted">No prescriptions recorded yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Billing Ledger Table -->
+            <div class="hms-table-card">
+                <div class="hms-table-header">
+                    <h6 class="fw-bold text-navy mb-0">
+                        <i class="bi bi-receipt me-2 text-warning"></i> Invoices & Billing Ledger
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table hms-table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th>Total Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bill in bills %}
+                                <tr>
+                                    <td class="fw-bold">{{ bill.bill_number }}</td>
+                                    <td>{{ bill.created_at|date:"M d, Y" }}</td>
+                                    <td class="fw-bold text-dark">₹{{ bill.total_amount }}</td>
+                                    <td>
+                                        {% if bill.payment_status == 'PAID' %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif bill.payment_status == 'PARTIAL' %}
+                                            <span class="badge bg-warning text-dark">Partial</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">No billing invoices generated yet.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
