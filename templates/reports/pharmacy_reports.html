@@ -147,10 +147,7 @@
             <small class="text-muted">Total units available across therapeutic classes</small>
         </div>
         <div style="height: 250px;">
-            <canvas id="categoryVolumeChart"
-                    data-labels='{{ cat_labels_json|safe }}'
-                    data-values='{{ cat_quantities_json|safe }}'>
-            </canvas>
+            <canvas id="categoryVolumeChart"></canvas>
         </div>
     </div>
 
@@ -314,14 +311,27 @@
     </div>
 </div>
 
+{{ cat_labels|json_script:"pharm-cat-labels" }}
+{{ cat_quantities|json_script:"pharm-cat-quantities" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         const catCanvas = document.getElementById('categoryVolumeChart');
         if (catCanvas) {
-            const labels = JSON.parse(catCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(catCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('pharm-cat-labels');
+            const values = readJsonScript('pharm-cat-quantities');
 
             new Chart(catCanvas, {
                 type: 'bar',

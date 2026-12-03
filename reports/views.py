@@ -126,6 +126,9 @@ def reports_dashboard_view(request):
         'expired_medicines': expired_medicines,
         'nearing_expiry_medicines': nearing_expiry_medicines,
         'dept_distribution': dept_distribution,
+        'months_labels': months_labels,
+        'appointments_series': appointments_series,
+        'revenue_series': revenue_series,
         'months_labels_json': json.dumps(months_labels),
         'appointments_series_json': json.dumps(appointments_series),
         'revenue_series_json': json.dumps(revenue_series),
@@ -196,6 +199,7 @@ def appointment_reports_view(request):
         .annotate(
             total_appts=Count('id'),
             completed=Count('id', filter=Q(status='COMPLETED')),
+            approved=Count('id', filter=Q(status='APPROVED')),
             pending=Count('id', filter=Q(status='PENDING')),
             cancelled=Count('id', filter=Q(status__in=['CANCELLED', 'REJECTED']))
         )
@@ -247,6 +251,12 @@ def appointment_reports_view(request):
         'search_query': search_query,
         'doctor_stats': doctor_stats,
         'all_doctors': all_doctors,
+        'status_labels': status_labels,
+        'status_values': status_values,
+        'doc_chart_labels': doc_chart_labels,
+        'doc_chart_values': doc_chart_values,
+        'trend_labels': trend_labels,
+        'trend_values': trend_values,
         'status_labels_json': json.dumps(status_labels),
         'status_values_json': json.dumps(status_values),
         'doc_chart_labels_json': json.dumps(doc_chart_labels),
@@ -354,6 +364,12 @@ def patient_reports_view(request):
         'search_query': search_query,
         'selected_gender': gender_filter,
         'selected_blood_group': blood_group_filter,
+        'gender_labels': gender_labels,
+        'gender_values': gender_values,
+        'blood_labels': blood_labels,
+        'blood_values': blood_values,
+        'trend_labels': trend_labels,
+        'trend_values': trend_values,
         'gender_labels_json': json.dumps(gender_labels),
         'gender_values_json': json.dumps(gender_values),
         'blood_labels_json': json.dumps(blood_labels),
@@ -400,6 +416,7 @@ def doctor_reports_view(request):
     doctor_report_data = []
     chart_doc_names = []
     chart_completed = []
+    chart_approved = []
     chart_pending = []
     chart_cancelled = []
 
@@ -407,6 +424,7 @@ def doctor_reports_view(request):
         doc_appts = doc.appointments.filter(appt_filter)
         total = doc_appts.count()
         completed = doc_appts.filter(status='COMPLETED').count()
+        approved = doc_appts.filter(status='APPROVED').count()
         pending = doc_appts.filter(status='PENDING').count()
         cancelled = doc_appts.filter(status__in=['CANCELLED', 'REJECTED']).count()
 
@@ -425,6 +443,7 @@ def doctor_reports_view(request):
             'fee': fee,
             'total': total,
             'completed': completed,
+            'approved': approved,
             'pending': pending,
             'cancelled': cancelled,
             'completion_rate': completion_rate,
@@ -433,6 +452,7 @@ def doctor_reports_view(request):
 
         chart_doc_names.append(full_name)
         chart_completed.append(completed)
+        chart_approved.append(approved)
         chart_pending.append(pending)
         chart_cancelled.append(cancelled)
 
@@ -446,8 +466,14 @@ def doctor_reports_view(request):
         'selected_dept': selected_dept,
         'all_doctors': all_doctors,
         'all_departments': [d for d in all_departments if d],
+        'chart_doc_names': chart_doc_names,
+        'chart_completed': chart_completed,
+        'chart_approved': chart_approved,
+        'chart_pending': chart_pending,
+        'chart_cancelled': chart_cancelled,
         'chart_doc_names_json': json.dumps(chart_doc_names),
         'chart_completed_json': json.dumps(chart_completed),
+        'chart_approved_json': json.dumps(chart_approved),
         'chart_pending_json': json.dumps(chart_pending),
         'chart_cancelled_json': json.dumps(chart_cancelled),
     }
@@ -555,6 +581,12 @@ def revenue_reports_view(request):
         'selected_method': method_filter,
         'selected_status': status_filter,
         'method_choices': Payment.METHOD_CHOICES,
+        'months_labels': months_labels,
+        'revenue_series': revenue_series,
+        'method_labels': method_labels,
+        'method_values': method_values,
+        'bill_status_labels': bill_status_labels,
+        'bill_status_values': bill_status_values,
         'months_labels_json': json.dumps(months_labels),
         'revenue_series_json': json.dumps(revenue_series),
         'method_labels_json': json.dumps(method_labels),
@@ -658,6 +690,8 @@ def pharmacy_reports_view(request):
         'selected_stock_status': stock_status_filter,
         'selected_expiry_status': expiry_status_filter,
         'all_categories': [c for c in all_categories if c],
+        'cat_labels': cat_labels,
+        'cat_quantities': cat_quantities,
         'cat_labels_json': json.dumps(cat_labels),
         'cat_quantities_json': json.dumps(cat_quantities),
     }
@@ -820,6 +854,7 @@ def export_doctors_csv(request):
         'Consultation Fee (INR)',
         'Total Appointments',
         'Completed Consultations',
+        'Approved Consultations',
         'Pending Consultations',
         'Cancelled/Rejected',
         'Completion Rate (%)',
@@ -831,6 +866,7 @@ def export_doctors_csv(request):
         doc_appts = doc.appointments.filter(appt_filter)
         total = doc_appts.count()
         completed = doc_appts.filter(status='COMPLETED').count()
+        approved = doc_appts.filter(status='APPROVED').count()
         pending = doc_appts.filter(status='PENDING').count()
         cancelled = doc_appts.filter(status__in=['CANCELLED', 'REJECTED']).count()
         completion_rate = round((completed / total * 100), 1) if total > 0 else 0.0
@@ -845,6 +881,7 @@ def export_doctors_csv(request):
             f"{fee:.2f}",
             total,
             completed,
+            approved,
             pending,
             cancelled,
             f"{completion_rate:.1f}%",

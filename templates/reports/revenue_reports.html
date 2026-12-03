@@ -116,10 +116,7 @@
                     <small class="text-muted">Collections trend across the past 6 months</small>
                 </div>
                 <div style="height: 250px;">
-                    <canvas id="monthlyRevTrendChart"
-                            data-labels='{{ months_labels_json|safe }}'
-                            data-values='{{ revenue_series_json|safe }}'>
-                    </canvas>
+                    <canvas id="monthlyRevTrendChart"></canvas>
                 </div>
             </div>
         </div>
@@ -132,10 +129,7 @@
                     <small class="text-muted">Paid vs Partial vs Pending</small>
                 </div>
                 <div style="height: 250px;" class="d-flex align-items-center justify-content-center">
-                    <canvas id="invoiceStatusDoughnut"
-                            data-labels='{{ bill_status_labels_json|safe }}'
-                            data-values='{{ bill_status_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="invoiceStatusDoughnut"></canvas>
                 </div>
             </div>
         </div>
@@ -148,10 +142,7 @@
                     <small class="text-muted">Revenue by Cash, Card, UPI, Net Banking</small>
                 </div>
                 <div style="height: 250px;">
-                    <canvas id="paymentMethodsBarChart"
-                            data-labels='{{ method_labels_json|safe }}'
-                            data-values='{{ method_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="paymentMethodsBarChart"></canvas>
                 </div>
             </div>
         </div>
@@ -292,15 +283,32 @@
     </div>
 </div>
 
+{{ months_labels|json_script:"rev-months-labels" }}
+{{ revenue_series|json_script:"rev-series-values" }}
+{{ bill_status_labels|json_script:"rev-bill-status-labels" }}
+{{ bill_status_values|json_script:"rev-bill-status-values" }}
+{{ method_labels|json_script:"rev-method-labels" }}
+{{ method_values|json_script:"rev-method-values" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         // 1. Monthly Revenue Line Chart
         const revCanvas = document.getElementById('monthlyRevTrendChart');
         if (revCanvas) {
-            const labels = JSON.parse(revCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(revCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('rev-months-labels');
+            const values = readJsonScript('rev-series-values');
             new Chart(revCanvas, {
                 type: 'line',
                 data: {
@@ -331,8 +339,8 @@
         // 2. Invoice Status Doughnut Chart
         const statusCanvas = document.getElementById('invoiceStatusDoughnut');
         if (statusCanvas) {
-            const labels = JSON.parse(statusCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(statusCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('rev-bill-status-labels');
+            const values = readJsonScript('rev-bill-status-values');
             new Chart(statusCanvas, {
                 type: 'doughnut',
                 data: {
@@ -354,8 +362,8 @@
         // 3. Payment Methods Bar Chart
         const methodCanvas = document.getElementById('paymentMethodsBarChart');
         if (methodCanvas) {
-            const labels = JSON.parse(methodCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(methodCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('rev-method-labels');
+            const values = readJsonScript('rev-method-values');
             new Chart(methodCanvas, {
                 type: 'bar',
                 data: {

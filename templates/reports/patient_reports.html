@@ -72,10 +72,7 @@
                     <small class="text-muted">Proportion across registered patients</small>
                 </div>
                 <div style="height: 250px;" class="d-flex align-items-center justify-content-center">
-                    <canvas id="genderPieChart"
-                            data-labels='{{ gender_labels_json|safe }}'
-                            data-values='{{ gender_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="genderPieChart"></canvas>
                 </div>
             </div>
         </div>
@@ -88,10 +85,7 @@
                     <small class="text-muted">Inventory of documented blood groups</small>
                 </div>
                 <div style="height: 250px;">
-                    <canvas id="bloodGroupBarChart"
-                            data-labels='{{ blood_labels_json|safe }}'
-                            data-values='{{ blood_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="bloodGroupBarChart"></canvas>
                 </div>
             </div>
         </div>
@@ -104,10 +98,7 @@
                     <small class="text-muted">New patient registrations over time</small>
                 </div>
                 <div style="height: 250px;">
-                    <canvas id="patientTrendLineChart"
-                            data-labels='{{ trend_labels_json|safe }}'
-                            data-values='{{ trend_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="patientTrendLineChart"></canvas>
                 </div>
             </div>
         </div>
@@ -258,15 +249,32 @@
     </div>
 </div>
 
+{{ gender_labels|json_script:"patient-gender-labels" }}
+{{ gender_values|json_script:"patient-gender-values" }}
+{{ blood_labels|json_script:"patient-blood-labels" }}
+{{ blood_values|json_script:"patient-blood-values" }}
+{{ trend_labels|json_script:"patient-trend-labels" }}
+{{ trend_values|json_script:"patient-trend-values" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         // 1. Gender Pie Chart
         const genderCanvas = document.getElementById('genderPieChart');
         if (genderCanvas) {
-            const labels = JSON.parse(genderCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(genderCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('patient-gender-labels');
+            const values = readJsonScript('patient-gender-values');
             new Chart(genderCanvas, {
                 type: 'pie',
                 data: {
@@ -288,8 +296,8 @@
         // 2. Blood Group Bar Chart
         const bloodCanvas = document.getElementById('bloodGroupBarChart');
         if (bloodCanvas) {
-            const labels = JSON.parse(bloodCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(bloodCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('patient-blood-labels');
+            const values = readJsonScript('patient-blood-values');
             new Chart(bloodCanvas, {
                 type: 'bar',
                 data: {
@@ -318,8 +326,8 @@
         // 3. Intake Trend Line Chart
         const trendCanvas = document.getElementById('patientTrendLineChart');
         if (trendCanvas) {
-            const labels = JSON.parse(trendCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(trendCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('patient-trend-labels');
+            const values = readJsonScript('patient-trend-values');
             new Chart(trendCanvas, {
                 type: 'line',
                 data: {

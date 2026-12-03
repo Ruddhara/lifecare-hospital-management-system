@@ -90,6 +90,7 @@
                     </div>
                 </div>
                 <div class="mt-2 small text-muted">
+                    <span class="text-teal fw-semibold">{{ approved_appointments }} approved</span> &bull;
                     <a href="{% url 'appointment_reports' %}" class="text-teal text-decoration-none fw-semibold">
                         Audit booking status &rarr;
                     </a>
@@ -219,10 +220,7 @@
                     </a>
                 </div>
                 <div style="height: 280px;">
-                    <canvas id="overviewApptsChart"
-                            data-labels='{{ months_labels_json|safe }}'
-                            data-values='{{ appointments_series_json|safe }}'>
-                    </canvas>
+                    <canvas id="overviewApptsChart"></canvas>
                 </div>
             </div>
         </div>
@@ -242,10 +240,7 @@
                     </a>
                 </div>
                 <div style="height: 280px;">
-                    <canvas id="overviewRevChart"
-                            data-labels='{{ months_labels_json|safe }}'
-                            data-values='{{ revenue_series_json|safe }}'>
-                    </canvas>
+                    <canvas id="overviewRevChart"></canvas>
                 </div>
             </div>
         </div>
@@ -345,15 +340,29 @@
     </div>
 </div>
 
+{{ months_labels|json_script:"overview-months-labels" }}
+{{ appointments_series|json_script:"overview-appts-values" }}
+{{ revenue_series|json_script:"overview-rev-values" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         // Overview Appointments Trend Chart
         const apptCanvas = document.getElementById('overviewApptsChart');
         if (apptCanvas) {
-            const labels = JSON.parse(apptCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(apptCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('overview-months-labels');
+            const values = readJsonScript('overview-appts-values');
             new Chart(apptCanvas, {
                 type: 'line',
                 data: {
@@ -385,8 +394,8 @@
         // Overview Revenue Trend Chart
         const revCanvas = document.getElementById('overviewRevChart');
         if (revCanvas) {
-            const labels = JSON.parse(revCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(revCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('overview-months-labels');
+            const values = readJsonScript('overview-rev-values');
             new Chart(revCanvas, {
                 type: 'bar',
                 data: {

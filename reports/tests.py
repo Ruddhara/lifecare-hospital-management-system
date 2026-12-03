@@ -458,3 +458,106 @@ class ReportsAndAnalyticsTests(TestCase):
         for url in urls:
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200, f"Empty database crashed on {url}")
+
+    # --------------------------------------------------------------------------
+    # 16. APPROVED APPOINTMENT CLASSIFICATION CONSISTENCY
+    # --------------------------------------------------------------------------
+    def test_approved_appointment_classification(self):
+        """Approved appointments are surfaced in dashboard, appointment reports, doctor reports, and CSV exports."""
+        today = timezone.now().date()
+        Appointment.objects.create(
+            patient=self.patient,
+            doctor=self.doctor,
+            appointment_date=today + timedelta(days=3),
+            appointment_time=time(15, 30),
+            status='APPROVED',
+            reason_for_visit='Approved specialist follow-up'
+        )
+        self.client.login(username='admin_reports_tester', password='AdminPassword@123')
+
+        dash_resp = self.client.get(reverse('reports_dashboard'))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertEqual(dash_resp.context['total_appointments'], 4)
+        self.assertEqual(dash_resp.context['approved_appointments'], 1)
+        self.assertContains(dash_resp, '1 approved')
+
+        appt_resp = self.client.get(reverse('appointment_reports'))
+        self.assertEqual(appt_resp.status_code, 200)
+        self.assertEqual(appt_resp.context['approved_count'], 1)
+        self.assertEqual(appt_resp.context['doctor_stats'][0]['approved'], 1)
+
+        doc_resp = self.client.get(reverse('doctor_reports'))
+        self.assertEqual(doc_resp.status_code, 200)
+        doc_metric = doc_resp.context['doctor_report_data'][0]
+        self.assertEqual(doc_metric['total'], 4)
+        self.assertEqual(doc_metric['approved'], 1)
+        self.assertIn('Approved', doc_resp.content.decode('utf-8'))
+
+        csv_resp = self.client.get(reverse('export_doctors_csv'))
+        self.assertEqual(csv_resp.status_code, 200)
+        self.assertIn('Approved Consultations', csv_resp.content.decode('utf-8'))
+
+    # --------------------------------------------------------------------------
+    # 17. JSON SCRIPT HARDENING FOR SPECIAL CHARACTERS & APOSTROPHES
+    # --------------------------------------------------------------------------
+    def test_json_script_handles_apostrophes_and_special_characters(self):
+        """Doctor names and categories with apostrophes/special chars embed safely via json_script."""
+        import json
+        import re
+
+        special_doc_user = CustomUser.objects.create_user(
+            username='dr_oconnor',
+            email='oconnor@lifecare.test',
+            password='DoctorPassword@123',
+            role='DOCTOR',
+            first_name="Sarah O'Connor",
+            last_name='<Chief>'
+        )
+        Doctor.objects.create(
+            user=special_doc_user,
+            doctor_id='DOC-SPEC-01',
+            specialization='Neurology',
+            department='Neurology',
+            qualification='MBBS, DM',
+            experience=8,
+            phone_number='9876500001',
+            consultation_fee=Decimal('750.00'),
+            availability_status=True
+        )
+        Medicine.objects.create(
+            name="Children's Syrup",
+            category="Pediatric & <ENT>'s Care",
+            manufacturer='Cipla',
+            batch_number='BATCH-SPEC-01',
+            quantity=40,
+            minimum_stock_level=10,
+            unit_price=Decimal('45.00'),
+            expiry_date=timezone.now().date() + timedelta(days=120)
+        )
+
+        self.client.login(username='admin_reports_tester', password='AdminPassword@123')
+
+        doc_resp = self.client.get(reverse('doctor_reports'))
+        self.assertEqual(doc_resp.status_code, 200)
+        doc_html = doc_resp.content.decode('utf-8')
+        self.assertNotIn("data-names='", doc_html)
+        match = re.search(
+            r'<script id="doctor-chart-names" type="application/json">(.*?)</script>',
+            doc_html,
+            re.DOTALL
+        )
+        self.assertIsNotNone(match)
+        parsed_names = json.loads(match.group(1))
+        self.assertIn("Dr. Sarah O'Connor <Chief>", parsed_names)
+
+        pharm_resp = self.client.get(reverse('pharmacy_reports'))
+        self.assertEqual(pharm_resp.status_code, 200)
+        pharm_html = pharm_resp.content.decode('utf-8')
+        pharm_match = re.search(
+            r'<script id="pharm-cat-labels" type="application/json">(.*?)</script>',
+            pharm_html,
+            re.DOTALL
+        )
+        self.assertIsNotNone(pharm_match)
+        parsed_cats = json.loads(pharm_match.group(1))
+        self.assertIn("Pediatric & <ENT>'s Care", parsed_cats)

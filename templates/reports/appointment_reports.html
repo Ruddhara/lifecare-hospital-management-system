@@ -102,10 +102,7 @@
                     <small class="text-muted">Proportion of appointment statuses in range</small>
                 </div>
                 <div style="height: 260px;" class="d-flex align-items-center justify-content-center">
-                    <canvas id="statusDoughnutChart"
-                            data-labels='{{ status_labels_json|safe }}'
-                            data-values='{{ status_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="statusDoughnutChart"></canvas>
                 </div>
             </div>
         </div>
@@ -117,10 +114,7 @@
                     <small class="text-muted">Consultation demand patterns over time</small>
                 </div>
                 <div style="height: 260px;">
-                    <canvas id="apptTrendChart"
-                            data-labels='{{ trend_labels_json|safe }}'
-                            data-values='{{ trend_values_json|safe }}'>
-                    </canvas>
+                    <canvas id="apptTrendChart"></canvas>
                 </div>
             </div>
         </div>
@@ -133,10 +127,7 @@
             <small class="text-muted">Consultation count distribution by medical specialist</small>
         </div>
         <div style="height: 270px;">
-            <canvas id="doctorBarChart"
-                    data-labels='{{ doc_chart_labels_json|safe }}'
-                    data-values='{{ doc_chart_values_json|safe }}'>
-            </canvas>
+            <canvas id="doctorBarChart"></canvas>
         </div>
     </div>
 
@@ -288,15 +279,32 @@
     </div>
 </div>
 
+{{ status_labels|json_script:"appt-status-labels" }}
+{{ status_values|json_script:"appt-status-values" }}
+{{ trend_labels|json_script:"appt-trend-labels" }}
+{{ trend_values|json_script:"appt-trend-values" }}
+{{ doc_chart_labels|json_script:"appt-doc-labels" }}
+{{ doc_chart_values|json_script:"appt-doc-values" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         // 1. Status Doughnut Chart
         const statusCanvas = document.getElementById('statusDoughnutChart');
         if (statusCanvas) {
-            const labels = JSON.parse(statusCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(statusCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('appt-status-labels');
+            const values = readJsonScript('appt-status-values');
             new Chart(statusCanvas, {
                 type: 'doughnut',
                 data: {
@@ -320,8 +328,8 @@
         // 2. Trend Line Chart
         const trendCanvas = document.getElementById('apptTrendChart');
         if (trendCanvas) {
-            const labels = JSON.parse(trendCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(trendCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('appt-trend-labels');
+            const values = readJsonScript('appt-trend-values');
             new Chart(trendCanvas, {
                 type: 'line',
                 data: {
@@ -352,8 +360,8 @@
         // 3. Doctor Workload Bar Chart
         const docCanvas = document.getElementById('doctorBarChart');
         if (docCanvas) {
-            const labels = JSON.parse(docCanvas.getAttribute('data-labels') || '[]');
-            const values = JSON.parse(docCanvas.getAttribute('data-values') || '[]');
+            const labels = readJsonScript('appt-doc-labels');
+            const values = readJsonScript('appt-doc-values');
             new Chart(docCanvas, {
                 type: 'bar',
                 data: {

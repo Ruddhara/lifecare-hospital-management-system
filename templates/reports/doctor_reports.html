@@ -82,16 +82,11 @@
                 <h6 class="chart-card-title text-navy">
                     <i class="bi bi-bar-chart-fill text-teal me-2"></i> Comparative Physician Consultation Distribution
                 </h6>
-                <small class="text-muted">Completed (Green), Pending (Yellow), and Cancelled/Rejected (Red) consultations per specialist</small>
+                <small class="text-muted">Completed (Green), Approved (Teal), Pending (Yellow), and Cancelled/Rejected (Red) consultations per specialist</small>
             </div>
         </div>
         <div style="height: 300px;">
-            <canvas id="doctorComparisonChart"
-                    data-names='{{ chart_doc_names_json|safe }}'
-                    data-completed='{{ chart_completed_json|safe }}'
-                    data-pending='{{ chart_pending_json|safe }}'
-                    data-cancelled='{{ chart_cancelled_json|safe }}'>
-            </canvas>
+            <canvas id="doctorComparisonChart"></canvas>
         </div>
     </div>
 
@@ -111,6 +106,7 @@
                         <th>Department</th>
                         <th class="text-center">Total Volume</th>
                         <th class="text-center">Completed</th>
+                        <th class="text-center">Approved</th>
                         <th class="text-center">Pending</th>
                         <th class="text-center">Cancelled / Rejected</th>
                         <th style="min-width: 140px;">Completion Rate</th>
@@ -131,6 +127,7 @@
                             </td>
                             <td class="text-center fw-bold text-navy">{{ item.total }}</td>
                             <td class="text-center fw-semibold text-success">{{ item.completed }}</td>
+                            <td class="text-center fw-semibold text-teal">{{ item.approved }}</td>
                             <td class="text-center fw-semibold text-warning">{{ item.pending }}</td>
                             <td class="text-center fw-semibold text-danger">{{ item.cancelled }}</td>
                             <td>
@@ -150,7 +147,7 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="8" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
                                 No doctor performance records found matching the specified filters.
                             </td>
@@ -166,16 +163,33 @@
     </div>
 </div>
 
+{{ chart_doc_names|json_script:"doctor-chart-names" }}
+{{ chart_completed|json_script:"doctor-chart-completed" }}
+{{ chart_approved|json_script:"doctor-chart-approved" }}
+{{ chart_pending|json_script:"doctor-chart-pending" }}
+{{ chart_cancelled|json_script:"doctor-chart-cancelled" }}
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (!window.Chart) return;
 
+        const readJsonScript = (id) => {
+            const el = document.getElementById(id);
+            if (!el || !el.textContent) return [];
+            try {
+                return JSON.parse(el.textContent);
+            } catch (e) {
+                return [];
+            }
+        };
+
         const chartCanvas = document.getElementById('doctorComparisonChart');
         if (chartCanvas) {
-            const names = JSON.parse(chartCanvas.getAttribute('data-names') || '[]');
-            const completed = JSON.parse(chartCanvas.getAttribute('data-completed') || '[]');
-            const pending = JSON.parse(chartCanvas.getAttribute('data-pending') || '[]');
-            const cancelled = JSON.parse(chartCanvas.getAttribute('data-cancelled') || '[]');
+            const names = readJsonScript('doctor-chart-names');
+            const completed = readJsonScript('doctor-chart-completed');
+            const approved = readJsonScript('doctor-chart-approved');
+            const pending = readJsonScript('doctor-chart-pending');
+            const cancelled = readJsonScript('doctor-chart-cancelled');
 
             new Chart(chartCanvas, {
                 type: 'bar',
@@ -186,6 +200,12 @@
                             label: 'Completed',
                             data: completed,
                             backgroundColor: '#198754',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Approved',
+                            data: approved,
+                            backgroundColor: '#00a896',
                             borderRadius: 4
                         },
                         {
