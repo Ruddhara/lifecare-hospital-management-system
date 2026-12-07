@@ -128,3 +128,335 @@ footer {
     color: #6c757d;
     font-size: 0.9rem;
 }
+
+/* ===================================================================
+   Login Page - Dark Navy & Glowing Teal ECG Heartbeat Theme
+   (Strictly scoped to .login-ecg-* classes)
+   =================================================================== */
+.login-ecg-page {
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(0, 168, 150, 0.14) 0%, rgba(10, 31, 51, 0) 58%),
+        linear-gradient(145deg, #061423 0%, #0a1f33 52%, #0f2c4a 100%);
+    color: #ffffff;
+    overflow-x: hidden;
+}
+
+.login-ecg-grid {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+        linear-gradient(rgba(0, 168, 150, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 168, 150, 0.045) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 15%, transparent 82%);
+    -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 15%, transparent 82%);
+}
+
+.login-ecg-backdrop {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.login-ecg-svg {
+    width: 100%;
+    min-width: 900px;
+    height: 300px;
+    opacity: 0.95;
+}
+
+.login-ecg-trace-base {
+    fill: none;
+    stroke: rgba(0, 168, 150, 0.18);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.login-ecg-trace-glow {
+    fill: none;
+    stroke: #02c39a;
+    stroke-width: 2.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 420 1480;
+    stroke-dashoffset: 1900;
+    filter: drop-shadow(0 0 6px rgba(2, 195, 154, 0.75)) drop-shadow(0 0 14px rgba(0, 168, 150, 0.45));
+    animation: ecgSweep 5.5s linear infinite;
+}
+
+.login-ecg-pulse-aura {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: min(560px, 92vw);
+    height: min(560px, 92vw);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 168, 150, 0.14) 0%, rgba(0, 168, 150, 0) 70%);
+    pointer-events: none;
+    z-index: 1;
+    animation: ecgHeartbeatAura 3.2s ease-in-out infinite;
+}
+
+@keyframes ecgSweep {
+    0% {
+        stroke-dashoffset: 1900;
+        opacity: 0.75;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        stroke-dashoffset: 0;
+        opacity: 0.75;
+    }
+}
+
+@keyframes ecgHeartbeatAura {
+    0%, 100% {
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0.55;
+    }
+    28% {
+        transform: translate(-50%, -50%) scale(1.04);
+        opacity: 0.9;
+    }
+    42% {
+        transform: translate(-50%, -50%) scale(0.98);
+        opacity: 0.65;
+    }
+    56% {
+        transform: translate(-50%, -50%) scale(1.02);
+        opacity: 0.82;
+    }
+}
+
+.login-ecg-topbar {
+    position: relative;
+    z-index: 2;
+    padding: 1.15rem 1.5rem;
+}
+
+.login-ecg-brand-link {
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.12rem;
+    letter-spacing: 0.2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.login-ecg-brand-link:hover {
+    color: #e0f7f5;
+}
+
+.login-ecg-brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #02c39a;
+    box-shadow: 0 0 10px rgba(2, 195, 154, 0.85);
+    display: inline-block;
+    animation: ecgDotBeat 2.4s ease-in-out infinite;
+}
+
+@keyframes ecgDotBeat {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.85;
+    }
+    30% {
+        transform: scale(1.25);
+        opacity: 1;
+    }
+    55% {
+        transform: scale(1);
+        opacity: 0.85;
+    }
+}
+
+.login-ecg-nav-link {
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.42rem 0.85rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: rgba(255, 255, 255, 0.05);
+    transition: all 0.2s ease;
+}
+
+.login-ecg-nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(0, 168, 150, 0.22);
+    border-color: rgba(2, 195, 154, 0.45);
+}
+
+.login-ecg-main {
+    position: relative;
+    z-index: 2;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem 2.25rem;
+}
+
+.login-ecg-card {
+    width: 100%;
+    max-width: 448px;
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 4px solid #00a896;
+    border-radius: 1.15rem;
+    box-shadow: 0 24px 60px rgba(3, 12, 24, 0.55);
+    padding: 2.25rem 2.15rem;
+}
+
+.login-ecg-card-header {
+    text-align: center;
+    margin-bottom: 1.65rem;
+}
+
+.login-ecg-emblem {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 0.95rem;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, #0a1f33 0%, #0f2c4a 100%);
+    color: #02c39a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(10, 31, 51, 0.22);
+}
+
+.login-ecg-title {
+    color: #0a1f33;
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1.25;
+    margin-bottom: 0.35rem;
+}
+
+.login-ecg-subtitle {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 0;
+}
+
+.login-ecg-card .form-label {
+    color: #334155;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.4rem;
+}
+
+.login-ecg-card .form-control {
+    padding: 0.68rem 0.9rem;
+    border-radius: 0.6rem;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.login-ecg-card .form-control:focus {
+    border-color: #00a896;
+    box-shadow: 0 0 0 0.22rem rgba(0, 168, 150, 0.18);
+}
+
+.login-ecg-submit {
+    background: linear-gradient(135deg, #0a1f33 0%, #0f2c4a 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 0.65rem;
+    padding: 0.78rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.98rem;
+    letter-spacing: 0.2px;
+    transition: all 0.2s ease;
+}
+
+.login-ecg-submit:hover,
+.login-ecg-submit:focus {
+    background: linear-gradient(135deg, #00a896 0%, #028090 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 168, 150, 0.28);
+}
+
+.login-ecg-register-btn {
+    color: #0f2c4a;
+    border-color: #cbd5e1;
+    border-radius: 0.55rem;
+    font-weight: 600;
+    padding: 0.45rem 1rem;
+    transition: all 0.2s ease;
+}
+
+.login-ecg-register-btn:hover {
+    background-color: #e0f7f5;
+    border-color: #00a896;
+    color: #0a1f33;
+}
+
+.login-ecg-footer {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    background-color: transparent;
+    border-top: none;
+    padding: 0.85rem 1rem 1.25rem;
+    color: rgba(203, 213, 225, 0.82);
+    font-size: 0.82rem;
+}
+
+@media (max-width: 575.98px) {
+    .login-ecg-topbar {
+        padding: 0.9rem 1rem;
+    }
+
+    .login-ecg-card {
+        padding: 1.75rem 1.35rem;
+        border-radius: 1rem;
+    }
+
+    .login-ecg-title {
+        font-size: 1.2rem;
+    }
+
+    .login-ecg-svg {
+        height: 240px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-ecg-trace-glow,
+    .login-ecg-pulse-aura,
+    .login-ecg-brand-dot {
+        animation: none;
+    }
+
+    .login-ecg-trace-glow {
+        stroke-dasharray: none;
+        stroke-dashoffset: 0;
+        opacity: 0.55;
+    }
+}

@@ -1,71 +1,124 @@
 {% extends 'base.html' %}
 
-{% block title %}Login - Lifecare Hospital{% endblock %}
+{% block title %}Login - Lifecare Hospital Management System{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center py-4">
-    <div class="col-12 col-sm-10 col-md-8 col-lg-5">
-        <div class="card auth-card">
-            <div class="auth-header">
-                <div class="mb-2">
-                    <i class="bi bi-hospital fs-1"></i>
+{% block layout %}
+<div class="login-ecg-page">
+    <!-- Subtle Hospital Monitor Grid & Ambient Pulse -->
+    <div class="login-ecg-grid" aria-hidden="true"></div>
+    <div class="login-ecg-pulse-aura" aria-hidden="true"></div>
+
+    <!-- Glowing Teal ECG Heartbeat Line Background -->
+    <div class="login-ecg-backdrop" aria-hidden="true">
+        <svg class="login-ecg-svg" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <path class="login-ecg-trace-base"
+                  d="M 0 165 L 180 165 L 205 165 C 215 152, 225 152, 235 165 L 265 165 L 278 182 L 296 78 L 315 228 L 330 165 L 358 165 C 374 140, 396 140, 412 165 L 560 165 L 585 165 C 595 152, 605 152, 615 165 L 645 165 L 658 182 L 676 68 L 696 238 L 712 165 L 742 165 C 758 138, 782 138, 798 165 L 960 165 L 985 165 C 995 152, 1005 152, 1015 165 L 1045 165 L 1058 182 L 1076 76 L 1095 226 L 1110 165 L 1138 165 C 1154 140, 1176 140, 1192 165 L 1440 165" />
+            <path class="login-ecg-trace-glow"
+                  d="M 0 165 L 180 165 L 205 165 C 215 152, 225 152, 235 165 L 265 165 L 278 182 L 296 78 L 315 228 L 330 165 L 358 165 C 374 140, 396 140, 412 165 L 560 165 L 585 165 C 595 152, 605 152, 615 165 L 645 165 L 658 182 L 676 68 L 696 238 L 712 165 L 742 165 C 758 138, 782 138, 798 165 L 960 165 L 985 165 C 995 152, 1005 152, 1015 165 L 1045 165 L 1058 182 L 1076 76 L 1095 226 L 1110 165 L 1138 165 C 1154 140, 1176 140, 1192 165 L 1440 165" />
+        </svg>
+    </div>
+
+    <!-- Minimal Transparent Top Bar -->
+    <header class="login-ecg-topbar">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a href="{% url 'home' %}" class="login-ecg-brand-link">
+                <span class="login-ecg-brand-dot" aria-hidden="true"></span>
+                <span>Lifecare <span class="fw-light opacity-75">Hospital</span></span>
+            </a>
+            <a href="{% url 'home' %}" class="login-ecg-nav-link">
+                <i class="bi bi-arrow-left me-1"></i> Home
+            </a>
+        </div>
+    </header>
+
+    <!-- Centered White Login Card -->
+    <main class="login-ecg-main">
+        <div class="login-ecg-card">
+            <div class="login-ecg-card-header">
+                <div class="login-ecg-emblem" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 12h4l2.5-6.5L12 19l3-9.5L17.5 12H22" />
+                    </svg>
                 </div>
-                <h3 class="fw-bold">Welcome Back</h3>
-                <p class="mb-0 text-white-50 small">Sign in to your hospital portal</p>
+                <h1 class="login-ecg-title">Lifecare Hospital Management System</h1>
+                <p class="login-ecg-subtitle">Sign in to access your healthcare portal</p>
             </div>
-            <div class="auth-body">
-                <form method="post" novalidate>
-                    {% csrf_token %}
 
-                    {% if form.non_field_errors %}
-                        <div class="alert alert-danger py-2 px-3 small mb-3">
-                            {% for error in form.non_field_errors %}
-                                <div><i class="bi bi-exclamation-circle me-1"></i> {{ error }}</div>
-                            {% endfor %}
+            {% if messages %}
+                <div class="mb-3">
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 px-3 small shadow-sm mb-2" role="alert">
+                            {% if message.tags == 'error' or message.tags == 'danger' %}
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            {% elif message.tags == 'success' %}
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill me-1"></i>
+                            {% else %}
+                                <i class="bi bi-info-circle-fill me-1"></i>
+                            {% endif %}
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.65rem;"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-circle me-1"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.username_or_email.id_for_label }}" class="form-label">
+                        Username or Email
+                    </label>
+                    {{ form.username_or_email }}
+                    {% if form.username_or_email.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ form.username_or_email.errors.0 }}
                         </div>
                     {% endif %}
-
-                    <div class="mb-3">
-                        <label for="{{ form.username_or_email.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                            <i class="bi bi-person me-1"></i> Username or Email
-                        </label>
-                        {{ form.username_or_email }}
-                        {% if form.username_or_email.errors %}
-                            <div class="text-danger small mt-1">
-                                {{ form.username_or_email.errors.0 }}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold text-secondary small">
-                            <i class="bi bi-lock me-1"></i> Password
-                        </label>
-                        {{ form.password }}
-                        {% if form.password.errors %}
-                            <div class="text-danger small mt-1">
-                                {{ form.password.errors.0 }}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <div class="d-grid gap-2 mb-3">
-                        <button type="submit" class="btn btn-primary btn-lg shadow-sm">
-                            <i class="bi bi-box-arrow-in-right me-2"></i> Log In
-                        </button>
-                    </div>
-                </form>
-
-                <hr class="my-4 text-muted">
-
-                <div class="text-center">
-                    <p class="mb-1 text-muted small">New patient to our hospital?</p>
-                    <a href="{% url 'register' %}" class="btn btn-outline-primary btn-sm fw-semibold px-3">
-                        <i class="bi bi-person-plus me-1"></i> Create Patient Account
-                    </a>
                 </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.password.id_for_label }}" class="form-label">
+                        Password
+                    </label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ form.password.errors.0 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-grid mb-3">
+                    <button type="submit" class="btn login-ecg-submit">
+                        <i class="bi bi-box-arrow-in-right me-2"></i> Log In
+                    </button>
+                </div>
+            </form>
+
+            <hr class="my-4 text-muted opacity-25">
+
+            <div class="text-center">
+                <p class="mb-2 text-muted small">New patient to Lifecare Hospital?</p>
+                <a href="{% url 'register' %}" class="btn btn-outline-secondary btn-sm login-ecg-register-btn">
+                    <i class="bi bi-person-plus me-1"></i> Create Patient Account
+                </a>
             </div>
         </div>
-    </div>
+    </main>
+
+    <footer class="login-ecg-footer">
+        &copy; {% now "Y" %} Lifecare Hospital Management System &bull; Secure Healthcare Portal
+    </footer>
 </div>
 {% endblock %}
